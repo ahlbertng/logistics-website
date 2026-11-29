@@ -1,0 +1,447 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'albertogheneobruche@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOperator() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/operators/$(request.auth.uid));
+    }
+
+    function isStaff() {
+      return isAdmin() || isOperator();
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'status', 'hubCode', 'department', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'status', 'hubCode', 'department', 'createdAt', 'updatedAt'])
+        && data.uid is string && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['admin', 'operator', 'customer']
+        && data.status in ['active', 'suspended']
+        && data.hubCode is string && data.hubCode.size() >= 2 && data.hubCode.size() <= 24
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.uid is string && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOperatorGrant(data) {
+      return data.keys().hasAll(['uid', 'hubCode', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'hubCode', 'grantedBy', 'createdAt'])
+        && data.uid is string && isValidId(data.uid)
+        && data.hubCode is string && data.hubCode.size() >= 2 && data.hubCode.size() <= 24
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidShipment(data) {
+      return data.keys().hasAll([
+          'waybill', 'serviceType', 'originCity', 'originCountry', 'originHub',
+          'destCity', 'destCountry', 'destHub', 'status', 'currentLocation',
+          'weightKg', 'pieces', 'estimatedDelivery', 'customsStatus',
+          'ownerId', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'waybill', 'serviceType', 'originCity', 'originCountry', 'originHub',
+          'destCity', 'destCountry', 'destHub', 'status', 'currentLocation',
+          'weightKg', 'pieces', 'estimatedDelivery', 'customsStatus', 'skuCode',
+          'ownerId', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.waybill is string && data.waybill.size() >= 6 && data.waybill.size() <= 32 && data.waybill.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.serviceType in ['DHL Express Worldwide', 'DHL Global Forwarding', 'DHL Supply Chain Freight', 'DHL eCommerce']
+        && data.originCity is string && data.originCity.size() >= 1 && data.originCity.size() <= 80
+        && data.originCountry is string && data.originCountry.size() >= 2 && data.originCountry.size() <= 60
+        && data.originHub is string && data.originHub.size() >= 2 && data.originHub.size() <= 24
+        && data.destCity is string && data.destCity.size() >= 1 && data.destCity.size() <= 80
+        && data.destCountry is string && data.destCountry.size() >= 2 && data.destCountry.size() <= 60
+        && data.destHub is string && data.destHub.size() >= 2 && data.destHub.size() <= 24
+        && data.status in ['label_created', 'picked_up', 'hub_sorted', 'customs_clearance', 'in_transit', 'out_for_delivery', 'delivered', 'exception']
+        && data.currentLocation is string && data.currentLocation.size() >= 2 && data.currentLocation.size() <= 120
+        && data.weightKg is number && data.weightKg > 0 && data.weightKg <= 100000
+        && data.pieces is int && data.pieces >= 1 && data.pieces <= 10000
+        && data.estimatedDelivery is string && data.estimatedDelivery.size() >= 4 && data.estimatedDelivery.size() <= 40
+        && data.customsStatus in ['not_required', 'pending', 'cleared', 'hold']
+        && (!('skuCode' in data) || (data.skuCode is string && data.skuCode.size() <= 40))
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.visibility in ['public_trackable', 'private']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShipmentContact(data) {
+      return data.keys().hasAll(['shipmentId', 'ownerId', 'shipperName', 'shipperEmail', 'recipientName', 'recipientEmail', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['shipmentId', 'ownerId', 'shipperName', 'shipperEmail', 'recipientName', 'recipientEmail', 'createdAt', 'updatedAt'])
+        && data.shipmentId is string && data.shipmentId.size() >= 6 && data.shipmentId.size() <= 32 && data.shipmentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.shipperName is string && data.shipperName.size() >= 1 && data.shipperName.size() <= 120
+        && data.shipperEmail is string && data.shipperEmail.size() >= 3 && data.shipperEmail.size() <= 254
+        && data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 120
+        && data.recipientEmail is string && data.recipientEmail.size() >= 3 && data.recipientEmail.size() <= 254
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShipmentMilestone(data) {
+      return data.keys().hasAll(['shipmentId', 'status', 'location', 'hubCode', 'description', 'operatorId', 'isPublic', 'createdAt'])
+        && data.keys().hasOnly(['shipmentId', 'status', 'location', 'hubCode', 'description', 'operatorId', 'isPublic', 'createdAt'])
+        && data.shipmentId is string && data.shipmentId.size() >= 6 && data.shipmentId.size() <= 32 && data.shipmentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.status in ['label_created', 'picked_up', 'hub_sorted', 'customs_clearance', 'in_transit', 'out_for_delivery', 'delivered', 'exception']
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 120
+        && data.hubCode is string && data.hubCode.size() >= 2 && data.hubCode.size() <= 24
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 280
+        && data.operatorId is string && isValidId(data.operatorId)
+        && data.isPublic is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInventoryItem(data) {
+      return data.keys().hasAll([
+          'sku', 'name', 'category', 'hubCode', 'hubCity',
+          'quantityOnHand', 'quantityReserved', 'reorderPoint', 'unitValueUsd',
+          'lotNumber', 'status', 'updatedBy', 'tenantScope', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sku', 'name', 'category', 'hubCode', 'hubCity',
+          'quantityOnHand', 'quantityReserved', 'reorderPoint', 'unitValueUsd',
+          'lotNumber', 'status', 'updatedBy', 'tenantScope', 'createdAt', 'updatedAt'
+        ])
+        && data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 40 && data.sku.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+        && data.hubCode is string && data.hubCode.size() >= 2 && data.hubCode.size() <= 24
+        && data.hubCity is string && data.hubCity.size() >= 2 && data.hubCity.size() <= 80
+        && data.quantityOnHand is int && data.quantityOnHand >= 0 && data.quantityOnHand <= 10000000
+        && data.quantityReserved is int && data.quantityReserved >= 0 && data.quantityReserved <= 10000000
+        && data.reorderPoint is int && data.reorderPoint >= 0 && data.reorderPoint <= 1000000
+        && data.unitValueUsd is number && data.unitValueUsd >= 0 && data.unitValueUsd <= 10000000
+        && data.lotNumber is string && data.lotNumber.size() >= 2 && data.lotNumber.size() <= 40
+        && data.status in ['optimal', 'low_stock', 'out_of_stock']
+        && data.updatedBy is string && isValidId(data.updatedBy)
+        && data.tenantScope == 'global'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidServiceAdvisory(data) {
+      return data.keys().hasAll(['title', 'summary', 'region', 'severity', 'active', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'summary', 'region', 'severity', 'active', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 400
+        && data.region is string && data.region.size() >= 2 && data.region.size() <= 60
+        && data.severity in ['info', 'warning', 'critical']
+        && data.active is bool
+        && data.updatedBy is string && isValidId(data.updatedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'heroHeadline', 'heroSubheadline', 'announcementBanner',
+          'expressRatePerKg', 'forwardingRatePerKg', 'groundRatePerKg',
+          'onTimeSlaPercent', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'heroHeadline', 'heroSubheadline', 'announcementBanner',
+          'expressRatePerKg', 'forwardingRatePerKg', 'groundRatePerKg',
+          'onTimeSlaPercent', 'updatedBy', 'updatedAt'
+        ])
+        && data.heroHeadline is string && data.heroHeadline.size() >= 5 && data.heroHeadline.size() <= 160
+        && data.heroSubheadline is string && data.heroSubheadline.size() >= 5 && data.heroSubheadline.size() <= 280
+        && data.announcementBanner is string && data.announcementBanner.size() <= 200
+        && data.expressRatePerKg is number && data.expressRatePerKg > 0 && data.expressRatePerKg <= 1000
+        && data.forwardingRatePerKg is number && data.forwardingRatePerKg > 0 && data.forwardingRatePerKg <= 1000
+        && data.groundRatePerKg is number && data.groundRatePerKg > 0 && data.groundRatePerKg <= 1000
+        && data.onTimeSlaPercent is number && data.onTimeSlaPercent >= 50 && data.onTimeSlaPercent <= 100
+        && data.updatedBy is string && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. Users Collection (PII Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().uid == request.auth.uid && incoming().role == 'customer' && incoming().status == 'active')
+          || isAdmin()
+        );
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'hubCode', 'department', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2. Admin Grants
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isAdmin()
+        && isValidAdminGrant(incoming())
+        && incoming().uid == userId
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // 3. Operator Grants
+    match /operators/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isAdmin()
+        && isValidOperatorGrant(incoming())
+        && incoming().uid == userId
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(userId)
+        && isAdmin()
+        && isValidOperatorGrant(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['hubCode', 'grantedBy']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 4. Shipments Collection
+    match /shipments/{shipmentId} {
+      allow get: if isValidId(shipmentId) && (resource == null || existing().visibility == 'public_trackable' || (isSignedIn() && existing().ownerId == request.auth.uid) || isStaff());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isStaff());
+      allow create: if isValidId(shipmentId)
+        && isVerifiedUser()
+        && isValidShipment(incoming())
+        && incoming().waybill == shipmentId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isStaff()
+          || (incoming().ownerId == request.auth.uid && incoming().status == 'label_created' && incoming().customsStatus == 'not_required')
+        );
+      allow update: if isValidId(shipmentId)
+        && isVerifiedUser()
+        && isValidShipment(incoming())
+        && incoming().waybill == existing().waybill
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOperator()
+            && existing().status != 'delivered'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentLocation', 'estimatedDelivery', 'customsStatus', 'updatedAt'])
+          )
+          || (
+            existing().ownerId == request.auth.uid
+            && existing().status == 'label_created'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['destCity', 'destCountry', 'destHub', 'visibility', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(shipmentId) && isAdmin();
+
+      // Isolated PII Contacts
+      match /private/{docId} {
+        allow get: if isValidId(shipmentId) && isValidId(docId) && isSignedIn() && (
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid
+          || isStaff()
+        );
+        allow list: if false;
+        allow create: if isValidId(shipmentId)
+          && isValidId(docId)
+          && docId == 'contacts'
+          && isVerifiedUser()
+          && isValidShipmentContact(incoming())
+          && incoming().shipmentId == shipmentId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            isStaff()
+            || (
+              incoming().ownerId == request.auth.uid
+              && exists(/databases/$(database)/documents/shipments/$(shipmentId))
+              && get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid
+            )
+          );
+        allow update: if isValidId(shipmentId)
+          && isValidId(docId)
+          && docId == 'contacts'
+          && isVerifiedUser()
+          && isValidShipmentContact(incoming())
+          && incoming().shipmentId == existing().shipmentId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isAdmin();
+        allow delete: if isValidId(shipmentId) && isValidId(docId) && isAdmin();
+      }
+
+      // Shipment Tracking Milestones (Master Gate + Temporal Integrity)
+      match /milestones/{milestoneId} {
+        allow get: if isValidId(shipmentId) && isValidId(milestoneId) && (
+          resource == null
+          || existing().isPublic == true
+          || isStaff()
+          || (isSignedIn() && get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid)
+        );
+        allow list: if resource.data.isPublic == true || isStaff();
+        allow create: if isValidId(shipmentId)
+          && isValidId(milestoneId)
+          && isVerifiedUser()
+          && isValidShipmentMilestone(incoming())
+          && incoming().shipmentId == shipmentId
+          && incoming().operatorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/shipments/$(shipmentId))
+          && (
+            isStaff()
+            || (
+              get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid
+              && incoming().status == 'label_created'
+            )
+          );
+        allow update: if false;
+        allow delete: if isValidId(shipmentId) && isValidId(milestoneId) && isAdmin();
+      }
+    }
+
+    // 5. Inventory Collection
+    match /inventory/{itemId} {
+      allow get: if isValidId(itemId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.tenantScope == 'global';
+      allow create: if isValidId(itemId)
+        && isStaff()
+        && isValidInventoryItem(incoming())
+        && incoming().sku == itemId
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId)
+        && isStaff()
+        && isValidInventoryItem(incoming())
+        && incoming().sku == existing().sku
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['quantityOnHand', 'quantityReserved', 'status', 'lotNumber', 'updatedBy', 'updatedAt'])
+        );
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // 6. Service Advisories Collection (Admin CMS)
+    match /advisories/{advisoryId} {
+      allow get: if isValidId(advisoryId) && (resource == null || existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(advisoryId)
+        && isAdmin()
+        && isValidServiceAdvisory(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(advisoryId)
+        && isAdmin()
+        && isValidServiceAdvisory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'region', 'severity', 'active', 'updatedBy', 'updatedAt']);
+      allow delete: if isValidId(advisoryId) && isAdmin();
+    }
+
+    // 7. Site Config Collection (Admin Website Controls)
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'global';
+      allow list: if false;
+      allow create: if isValidId(configId)
+        && configId == 'global'
+        && isAdmin()
+        && isValidSiteConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(configId)
+        && configId == 'global'
+        && isAdmin()
+        && isValidSiteConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroHeadline', 'heroSubheadline', 'announcementBanner',
+          'expressRatePerKg', 'forwardingRatePerKg', 'groundRatePerKg',
+          'onTimeSlaPercent', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 8. Test Connection Doc
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

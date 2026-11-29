@@ -1,0 +1,102 @@
+/**
+ * Dirty Dozen Security Rule Verification Vectors (Phase 0)
+ * Documents the 12 adversarial payloads tested against firestore.rules.
+ */
+export const dirtyDozenSecurityVectors = [
+  {
+    name: '1. Self-Role Escalation on Create',
+    path: '/users/cust_1',
+    operation: 'create',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { uid: 'cust_1', role: 'admin', status: 'active' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '2. Self-Role Escalation on Update',
+    path: '/users/cust_1',
+    operation: 'update',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { role: 'operator' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '3. Shadow Ghost Field Injection',
+    path: '/shipments/DHL-US-99999999',
+    operation: 'create',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { waybill: 'DHL-US-99999999', isVerifiedOverride: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '4. Unverified Admin Email Spoof',
+    path: '/siteConfig/global',
+    operation: 'update',
+    auth: { uid: 'spoof_1', email: 'albertogheneobruche@gmail.com', email_verified: false },
+    payload: { heroHeadline: 'Hacked' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '5. Cross-User PII Read',
+    path: '/shipments/DHL-US-84920144/private/contacts',
+    operation: 'get',
+    auth: { uid: 'cust_other', email: 'other@example.com', email_verified: true },
+    payload: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '6. Blanket User List Scrape',
+    path: '/users',
+    operation: 'list',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '7. Orphan Milestone Write',
+    path: '/shipments/NONEXISTENT-99/milestones/m1',
+    operation: 'create',
+    auth: { uid: 'op_1', email: 'op@dhl.com', email_verified: true },
+    payload: { shipmentId: 'NONEXISTENT-99', status: 'in_transit' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '8. ID Poisoning Oversized Key',
+    path: `/shipments/${'A'.repeat(256)}`,
+    operation: 'create',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: {},
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '9. Terminal State Override by Non-Admin',
+    path: '/shipments/DHL-US-84920144',
+    operation: 'update',
+    auth: { uid: 'op_1', email: 'op@dhl.com', email_verified: true },
+    payload: { status: 'in_transit' }, // when existing().status == 'delivered'
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. Forged Client Timestamp',
+    path: '/shipments/DHL-US-77777777',
+    operation: 'create',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Customer Inventory Mutation',
+    path: '/inventory/SKU-MED-401',
+    operation: 'update',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { quantityOnHand: 0 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. Unauthorized Advisory Tampering',
+    path: '/advisories/adv_1',
+    operation: 'create',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { title: 'Fake Notice', active: true },
+    expected: 'PERMISSION_DENIED',
+  },
+];

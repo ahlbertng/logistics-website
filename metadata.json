@@ -1,0 +1,6 @@
+{
+  "name": "DHL Global Logistics & Supply Chain",
+  "description": "Global parcel tracking, international air and ocean freight, automated warehouse inventory visibility, and logistics control tower.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
