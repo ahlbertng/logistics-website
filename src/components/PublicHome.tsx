@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
-  Boxes,
   Calculator,
   Globe2,
   Info,
@@ -20,7 +19,7 @@ interface PublicHomeProps {
   onTrackWaybill: (waybill: string | null) => void;
   onOpenQuote: () => void;
   onOpenShip: () => void;
-  onOpenControlTower: () => void;
+  onOpenMyShipments: () => void;
 }
 
 function ImageWithFallback({
@@ -63,7 +62,7 @@ export function PublicHome({
   onTrackWaybill,
   onOpenQuote,
   onOpenShip,
-  onOpenControlTower,
+  onOpenMyShipments,
 }: PublicHomeProps) {
   const { siteConfig, advisories } = useFirebase();
   const [inputWaybill, setInputWaybill] = useState(trackedWaybill || '');
@@ -78,7 +77,7 @@ export function PublicHome({
 
   return (
     <main id="top" className="bg-white">
-      {/* Live Admin-Controlled Announcement Banner */}
+      {/* Live Announcement Banner */}
       {siteConfig.announcementBanner && (
         <div className="bg-[#FFCC00] border-b border-amber-400/50">
           <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-2.5 flex items-center justify-between gap-4 text-xs sm:text-sm font-medium text-neutral-950">
@@ -180,7 +179,7 @@ export function PublicHome({
         </section>
       )}
 
-      {/* 3-Card Quick Action Strip (Ship Now / Get Quote / Control Tower) */}
+      {/* 3-Card Quick Action Strip (Customer-Facing Only) */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-8 -mt-6 relative z-20 pb-14">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <button
@@ -196,7 +195,7 @@ export function PublicHome({
             </div>
             <h2 className="mt-4 text-lg font-bold text-neutral-900">Ship Now</h2>
             <p className="mt-1.5 text-sm text-neutral-600 leading-relaxed">
-              Generate electronic air waybills, dispatch parcels, and assign warehouse SKU inventory in seconds.
+              Generate electronic air waybills, schedule courier pickups, and dispatch international parcels in seconds.
             </p>
           </button>
 
@@ -219,18 +218,18 @@ export function PublicHome({
 
           <button
             type="button"
-            onClick={onOpenControlTower}
+            onClick={onOpenMyShipments}
             className="text-left bg-white border border-neutral-200 hover:border-neutral-400 rounded-lg p-6 transition-colors group cursor-pointer"
           >
             <div className="flex items-start justify-between gap-4">
               <div className="w-10 h-10 rounded-md bg-[#D40511] flex items-center justify-center text-white shrink-0">
-                <Boxes className="w-5 h-5" />
+                <Package className="w-5 h-5" />
               </div>
               <ArrowRight className="w-4 h-4 text-neutral-400 group-hover:text-[#D40511] transition-colors" />
             </div>
-            <h2 className="mt-4 text-lg font-bold text-neutral-900">Logistics Control Tower</h2>
+            <h2 className="mt-4 text-lg font-bold text-neutral-900">My DHL Shipments</h2>
             <p className="mt-1.5 text-sm text-neutral-600 leading-relaxed">
-              Manage global shipping workflows, real-time package scan milestones, warehouse SKUs, and user access.
+              View your booked waybills, check customs clearance progress, and monitor door-to-door delivery status.
             </p>
           </button>
         </div>
@@ -250,10 +249,10 @@ export function PublicHome({
             </div>
             <button
               type="button"
-              onClick={onOpenControlTower}
+              onClick={onOpenQuote}
               className="self-start lg:self-auto px-5 py-2.5 bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Open Operations Console
+              Calculate Shipping Rates
             </button>
           </div>
 
@@ -312,7 +311,7 @@ export function PublicHome({
                   </p>
                   <h3 className="text-lg font-bold text-neutral-900">DHL Global Forwarding</h3>
                   <p className="text-sm text-neutral-600 leading-relaxed">
-                    FCL/LCL ocean containers and chartered air cargo corridors with live customs hold visibility.
+                    FCL/LCL ocean containers and chartered air cargo corridors with live customs clearance visibility.
                   </p>
                 </div>
                 <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
@@ -344,21 +343,21 @@ export function PublicHome({
               <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                 <div className="space-y-2">
                   <p className="text-xs text-neutral-500">
-                    Contract Logistics · Live SKU Inventory
+                    Contract Logistics · Automated Fulfillment
                   </p>
-                  <h3 className="text-lg font-bold text-neutral-900">DHL Supply Chain &amp; Inventory</h3>
+                  <h3 className="text-lg font-bold text-neutral-900">DHL Supply Chain &amp; Warehousing</h3>
                   <p className="text-sm text-neutral-600 leading-relaxed">
-                    Real-time multi-hub SKU visibility, automated reorder thresholds, lot traceability, and fulfillment dispatch.
+                    End-to-end contract warehousing, temperature-controlled distribution, lot traceability, and multi-hub fulfillment.
                   </p>
                 </div>
                 <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
                   <span className="text-xs font-mono text-neutral-600">CVG · LEJ · SIN · LAX</span>
                   <button
                     type="button"
-                    onClick={onOpenControlTower}
+                    onClick={onOpenShip}
                     className="text-sm font-semibold text-[#D40511] hover:underline inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <span>View Inventory</span>
+                    <span>Dispatch Freight</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -442,7 +441,7 @@ export function PublicHome({
         </div>
       </section>
 
-      {/* Important Information & Live Trade Advisories (Admin CMS Driven) */}
+      {/* Important Information & Live Trade Advisories */}
       <section id="advisories-section" className="py-16 sm:py-20 bg-white border-t border-neutral-200">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -455,30 +454,21 @@ export function PublicHome({
               </h2>
             </div>
             <span className="text-xs text-neutral-500">
-              Updated directly from DHL Control Tower
+              Live regional network notices
             </span>
           </div>
 
           {advisories.length === 0 ? (
-            <div className="border border-neutral-200 rounded-lg p-8 bg-neutral-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <Info className="w-5 h-5 text-neutral-600 mt-0.5 shrink-0" />
-                <div>
-                  <h3 className="text-sm font-bold text-neutral-900">
-                    All global air, ocean, and ground corridors operating normally
-                  </h3>
-                  <p className="text-sm text-neutral-600 mt-1">
-                    Active customs bulletins and regional operational notices published by Administrators appear here in real time.
-                  </p>
-                </div>
+            <div className="border border-neutral-200 rounded-lg p-8 bg-neutral-50 flex items-start gap-3">
+              <Info className="w-5 h-5 text-neutral-600 mt-0.5 shrink-0" />
+              <div>
+                <h3 className="text-sm font-bold text-neutral-900">
+                  All global air, ocean, and ground corridors operating normally
+                </h3>
+                <p className="text-sm text-neutral-600 mt-1">
+                  Regional customs bulletins and operational notices appear here whenever active.
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={onOpenControlTower}
-                className="px-4 py-2 text-xs font-semibold border border-neutral-300 hover:border-neutral-900 rounded-md whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Manage Advisories
-              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -548,6 +538,11 @@ export function PublicHome({
                     Shipping Rate Quote
                   </button>
                 </li>
+                <li>
+                  <button type="button" onClick={onOpenMyShipments} className="hover:text-white cursor-pointer">
+                    My Shipments
+                  </button>
+                </li>
               </ul>
             </div>
 
@@ -562,13 +557,9 @@ export function PublicHome({
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <p className="font-bold text-white">Operations &amp; Governance</p>
+              <p className="font-bold text-white">Company &amp; Compliance</p>
               <ul className="space-y-2 text-neutral-400">
-                <li>
-                  <button type="button" onClick={onOpenControlTower} className="hover:text-white cursor-pointer">
-                    Logistics Control Tower
-                  </button>
-                </li>
+                <li>About DHL United States</li>
                 <li>Customs &amp; Regulatory Compliance</li>
                 <li>Fraud Awareness</li>
                 <li>Terms of Carriage</li>

@@ -59,7 +59,7 @@ export function ControlTower({
   const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
-    if (!authReady || !user) {
+    if (!authReady || !user || !isAdmin) {
       setShipments([]);
       setInventory([]);
       setUsers([]);
@@ -70,13 +70,9 @@ export function ControlTower({
 
     setLoadingData(true);
 
-    // 1. Shipments listener (Staff see global, Customers see own)
-    const shipmentsQuery = isStaff
-      ? collection(db, 'shipments')
-      : query(collection(db, 'shipments'), where('ownerId', '==', user.uid));
-
+    // 1. Shipments listener (Admin Control Tower)
     const unsubShipments = onSnapshot(
-      shipmentsQuery,
+      collection(db, 'shipments'),
       (snap) => {
         const list = snap.docs
           .map((d) => d.data() as Shipment)
@@ -93,7 +89,7 @@ export function ControlTower({
       }
     );
 
-    // 2. Inventory listener (Scoped to tenantScope == 'global')
+    // 2. Inventory listener (Admin Control Tower)
     const inventoryQuery = query(
       collection(db, 'inventory'),
       where('tenantScope', '==', 'global')
@@ -108,51 +104,46 @@ export function ControlTower({
       }
     );
 
-    // 3. Admin-only listeners
-    let unsubUsers: (() => void) | null = null;
-    let unsubAdv: (() => void) | null = null;
+    // 3. Users & Advisories listeners (Admin Control Tower)
+    const unsubUsers = onSnapshot(
+      collection(db, 'users'),
+      (snap) => {
+        setUsers(snap.docs.map((d) => d.data() as UserProfile));
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'users');
+      }
+    );
 
-    if (isAdmin) {
-      unsubUsers = onSnapshot(
-        collection(db, 'users'),
-        (snap) => {
-          setUsers(snap.docs.map((d) => d.data() as UserProfile));
-        },
-        (error) => {
-          handleFirestoreError(error, OperationType.LIST, 'users');
-        }
-      );
-
-      unsubAdv = onSnapshot(
-        collection(db, 'advisories'),
-        (snap) => {
-          setAllAdvisories(
-            snap.docs.map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<ServiceAdvisory, 'id'>),
-            }))
-          );
-        },
-        (error) => {
-          handleFirestoreError(error, OperationType.LIST, 'advisories');
-        }
-      );
-    }
+    const unsubAdv = onSnapshot(
+      collection(db, 'advisories'),
+      (snap) => {
+        setAllAdvisories(
+          snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<ServiceAdvisory, 'id'>),
+          }))
+        );
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'advisories');
+      }
+    );
 
     return () => {
       unsubShipments();
       unsubInventory();
-      if (unsubUsers) unsubUsers();
-      if (unsubAdv) unsubAdv();
+      unsubUsers();
+      unsubAdv();
     };
-  }, [authReady, user, isStaff, isAdmin]);
+  }, [authReady, user, isAdmin]);
 
   if (!authReady) {
     return (
       <div className="min-h-[calc(100vh-64px)] bg-neutral-50 flex items-center justify-center p-8">
         <div className="space-y-3 text-center">
           <div className="w-8 h-8 border-2 border-[#D40511] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-neutral-600">Connecting to DHL Logistics Control Tower...</p>
+          <p className="text-sm text-neutral-600">Verifying administrator credentials...</p>
         </div>
       </div>
     );
@@ -167,10 +158,10 @@ export function ControlTower({
           </div>
           <div className="space-y-2">
             <h1 className="text-xl font-bold text-neutral-900">
-              DHL Logistics Control Tower
+              Administrator Sign-In
             </h1>
             <p className="text-sm text-neutral-600 leading-relaxed">
-              Sign in with your Google account to access real-time shipment workflows, warehouse inventory visibility, and administrative website controls.
+              The DHL Logistics Control Tower is restricted to authorized administrators. Sign in with an administrator Google account to continue.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
@@ -179,7 +170,7 @@ export function ControlTower({
               onClick={signInWithGoogle}
               className="flex-1 py-3 px-4 bg-[#D40511] hover:bg-[#B0040E] text-white text-sm font-semibold rounded-md transition-colors cursor-pointer"
             >
-              Sign In with Google
+              Admin Sign In
             </button>
             <button
               type="button"
@@ -189,6 +180,33 @@ export function ControlTower({
               Back to Home
             </button>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-[calc(100vh-64px)] bg-neutral-50 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-neutral-200 rounded-xl p-8 space-y-5">
+          <div className="w-12 h-12 rounded-lg bg-red-50 flex items-center justify-center text-[#D40511]">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-neutral-900">
+              Administrator Privileges Required
+            </h1>
+            <p className="text-sm text-neutral-600 leading-relaxed">
+              Signed in as <span className="font-semibold text-neutral-900">{user.email}</span> ({role}). Access to the Control Tower is restricted to administrator accounts.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="w-full py-3 px-4 bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold rounded-md transition-colors cursor-pointer"
+          >
+            Return to DHL Storefront
+          </button>
         </div>
       </div>
     );

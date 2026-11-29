@@ -369,10 +369,10 @@ service cloud.firestore {
       }
     }
 
-    // 5. Inventory Collection
+    // 5. Inventory Collection (Admin Control Tower Only)
     match /inventory/{itemId} {
-      allow get: if isValidId(itemId) && isSignedIn();
-      allow list: if isSignedIn() && resource.data.tenantScope == 'global';
+      allow get: if isValidId(itemId) && isAdmin();
+      allow list: if isAdmin() && resource.data.tenantScope == 'global';
       allow create: if isValidId(itemId)
         && isStaff()
         && isValidInventoryItem(incoming())

@@ -10,10 +10,17 @@ interface NavbarProps {
   onNavigate: (view: AppView, sectionId?: string) => void;
   onOpenQuote: () => void;
   onOpenShip: () => void;
+  onOpenMyShipments: () => void;
 }
 
-export function Navbar({ activeView, onNavigate, onOpenQuote, onOpenShip }: NavbarProps) {
-  const { user, signInWithGoogle, signOutUser, role } = useFirebase();
+export function Navbar({
+  activeView,
+  onNavigate,
+  onOpenQuote,
+  onOpenShip,
+  onOpenMyShipments,
+}: NavbarProps) {
+  const { user, isAdmin, signInWithGoogle, signOutUser } = useFirebase();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLink = (view: AppView, sectionId?: string) => {
@@ -26,7 +33,7 @@ export function Navbar({ activeView, onNavigate, onOpenQuote, onOpenShip }: Navb
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single-element Brand Wordmark */}
         <a
-          href="#top"
+          href="/"
           onClick={(e) => {
             e.preventDefault();
             handleLink('home', 'top');
@@ -37,7 +44,7 @@ export function Navbar({ activeView, onNavigate, onOpenQuote, onOpenShip }: Navb
           <DhlLogo />
         </a>
 
-        {/* Zone 2: 5 concise single-line text navigation links */}
+        {/* Zone 2: Clean single-line text navigation links */}
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-neutral-700">
           <button
             type="button"
@@ -73,25 +80,39 @@ export function Navbar({ activeView, onNavigate, onOpenQuote, onOpenShip }: Navb
           >
             Logistics
           </button>
-          <button
-            type="button"
-            onClick={() => handleLink('dashboard')}
-            className={`whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer ${
-              activeView === 'dashboard'
-                ? 'text-[#D40511] font-semibold underline underline-offset-8 decoration-2 decoration-[#D40511]'
-                : 'hover:text-[#D40511] hover:underline underline-offset-8 decoration-2 decoration-[#D40511]'
-            }`}
-          >
-            Control Tower
-          </button>
+          {user && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenMyShipments();
+              }}
+              className="whitespace-nowrap shrink-0 py-1 hover:text-[#D40511] hover:underline underline-offset-8 decoration-2 decoration-[#D40511] transition-colors cursor-pointer"
+            >
+              My Shipments
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => handleLink('dashboard')}
+              className={`whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer ${
+                activeView === 'dashboard'
+                  ? 'text-[#D40511] font-semibold underline underline-offset-8 decoration-2 decoration-[#D40511]'
+                  : 'hover:text-[#D40511] hover:underline underline-offset-8 decoration-2 decoration-[#D40511]'
+              }`}
+            >
+              Control Tower
+            </button>
+          )}
         </nav>
 
         {/* Zone 3: Primary Action */}
         <div className="flex items-center gap-3 shrink-0">
           {user ? (
             <div className="hidden md:flex items-center gap-4">
-              <span className="text-xs text-neutral-500 whitespace-nowrap max-w-[160px] truncate">
-                {user.displayName || user.email} · {role}
+              <span className="text-xs text-neutral-500 whitespace-nowrap max-w-[180px] truncate">
+                {user.displayName || user.email}
               </span>
               <button
                 type="button"
@@ -161,19 +182,31 @@ export function Navbar({ activeView, onNavigate, onOpenQuote, onOpenShip }: Navb
           >
             Logistics Divisions
           </button>
-          <button
-            type="button"
-            onClick={() => handleLink('dashboard')}
-            className="w-full text-left px-3 py-3 text-sm font-semibold text-[#D40511] hover:bg-neutral-50 rounded-md min-h-[44px]"
-          >
-            Logistics Control Tower
-          </button>
+          {user && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenMyShipments();
+              }}
+              className="w-full text-left px-3 py-3 text-sm font-medium text-neutral-800 hover:bg-neutral-50 rounded-md min-h-[44px]"
+            >
+              My Shipments
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => handleLink('dashboard')}
+              className="w-full text-left px-3 py-3 text-sm font-semibold text-[#D40511] hover:bg-neutral-50 rounded-md min-h-[44px]"
+            >
+              Admin Control Tower
+            </button>
+          )}
           <div className="pt-3 border-t border-neutral-100">
             {user ? (
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs text-neutral-500 truncate">
-                  {user.email} · {role}
-                </span>
+                <span className="text-xs text-neutral-500 truncate">{user.email}</span>
                 <button
                   type="button"
                   onClick={() => {

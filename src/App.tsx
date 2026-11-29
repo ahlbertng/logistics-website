@@ -3,20 +3,24 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FirebaseProvider } from './contexts/FirebaseContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppView, Navbar } from './components/Navbar';
 import { PublicHome } from './components/PublicHome';
 import { ControlTower } from './components/ControlTower';
 import { QuoteModal, ShipModal } from './components/ShippingModals';
+import { CustomerShipmentsModal } from './components/CustomerShipmentsModal';
 import { ShipmentServiceType } from './types/logistics';
 
 function DhlPlatformShell() {
-  const [activeView, setActiveView] = useState<AppView>('home');
+  const [activeView, setActiveView] = useState<AppView>(() =>
+    window.location.pathname === '/admin' ? 'dashboard' : 'home'
+  );
   const [trackedWaybill, setTrackedWaybill] = useState<string | null>(null);
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [shipOpen, setShipOpen] = useState(false);
+  const [myShipmentsOpen, setMyShipmentsOpen] = useState(false);
   const [shipDefaults, setShipDefaults] = useState<{
     service: ShipmentServiceType;
     weight: number;
@@ -27,8 +31,21 @@ function DhlPlatformShell() {
     destHub: 'LEJ-DE-02',
   });
 
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveView(window.location.pathname === '/admin' ? 'dashboard' : 'home');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const handleNavigate = (view: AppView, sectionId?: string) => {
     setActiveView(view);
+    const targetPath = view === 'dashboard' ? '/admin' : '/';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState(null, '', targetPath);
+    }
+
     if (view === 'home' && sectionId) {
       requestAnimationFrame(() => {
         const el = document.getElementById(sectionId);
@@ -42,11 +59,7 @@ function DhlPlatformShell() {
   const handleTrackWaybill = (waybill: string | null) => {
     setTrackedWaybill(waybill);
     if (waybill && activeView !== 'home') {
-      setActiveView('home');
-      requestAnimationFrame(() => {
-        const el = document.getElementById('track-section');
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      });
+      handleNavigate('home', 'track-section');
     }
   };
 
@@ -57,6 +70,7 @@ function DhlPlatformShell() {
         onNavigate={handleNavigate}
         onOpenQuote={() => setQuoteOpen(true)}
         onOpenShip={() => setShipOpen(true)}
+        onOpenMyShipments={() => setMyShipmentsOpen(true)}
       />
 
       {activeView === 'home' ? (
@@ -65,7 +79,7 @@ function DhlPlatformShell() {
           onTrackWaybill={handleTrackWaybill}
           onOpenQuote={() => setQuoteOpen(true)}
           onOpenShip={() => setShipOpen(true)}
-          onOpenControlTower={() => handleNavigate('dashboard')}
+          onOpenMyShipments={() => setMyShipmentsOpen(true)}
         />
       ) : (
         <ControlTower
@@ -93,6 +107,13 @@ function DhlPlatformShell() {
         onCreated={(waybill) => {
           setTrackedWaybill(waybill);
         }}
+      />
+
+      <CustomerShipmentsModal
+        open={myShipmentsOpen}
+        onClose={() => setMyShipmentsOpen(false)}
+        onTrackWaybill={(wb) => handleTrackWaybill(wb)}
+        onCreateShipment={() => setShipOpen(true)}
       />
     </div>
   );

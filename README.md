@@ -1,139 +1,140 @@
-# DHL Global Logistics & Supply Chain Platform
+# DHL Global Logistics & Supply Chain Website
 
-A full-featured, responsive logistics storefront and operations **Control Tower** built with React, TypeScript, Tailwind CSS, and Firebase (Cloud Firestore + Google Authentication).
-
-## Features
-
-- **Public Storefront (`src/components/PublicHome.tsx`)**:
-  - **Real-Time Shipment Tracking**: Look up shipments by waybill ID (e.g., `DHL-US-84920144`) with live milestone checkpoint updates via Firestore `onSnapshot`.
-  - **Rate Quote Calculator**: Instant pricing estimates for *DHL Express Worldwide*, *DHL Global Forwarding*, and *DHL Supply Chain Freight* driven by live tariffs.
-  - **Shipment Booking**: Authenticated users can generate electronic waybills with isolated shipper/recipient contact records.
-  - **Live Trade & Customs Advisories**: Dynamically displays active regional advisories published from the Admin Console.
-- **Logistics Control Tower (`src/components/ControlTower.tsx`)**:
-  - **Global Overview**: Live KPI strip, 7-stage fulfillment workflow pipeline, and regional hub gateway matrix (`CVG`, `LAX`, `JFK`, `LEJ`, `LHR`, `SIN`, `HKG`, `NRT`).
-  - **Shipments & Tracking Updates**: Searchable waybill table where Admins and Operators can push real-time scan milestones, customs clearance changes, and ETA updates.
-  - **Warehouse Inventory Tracking**: Multi-hub SKU ledger (`On Hand`, `Reserved`, `Available`, `Reorder Point`), quick stock adjustments (`+10` / `-10`), SKU creation, and CSV export.
-  - **User Management (Admin Only)**: Role-based access control (`admin`, `operator`, `customer`), hub assignments, and account status management.
-  - **Website & CMS Controls (Admin Only)**: Live editing of homepage hero copy, announcement banner, tariff rates, SLA targets, and service advisories.
+A complete, mobile-and-desktop responsive logistics website inspired by **DHL United States**, paired with a private **Admin Control Tower** for managing global shipments, live package tracking updates, warehouse inventory, users, and website content.
 
 ---
 
-## Prerequisites
+## What This Website Does
 
-- **Node.js** `20.x` or later (includes `npm`)
-- A **Firebase project** with **Cloud Firestore** and **Firebase Authentication (Google provider)** enabled
+There are **two separate experiences** built into this application:
+
+### 1. Public Customer Website (`/`)
+What regular visitors and shipping customers see:
+- **Track Any Package in Real Time**: Enter a tracking number (waybill) in the hero search bar to view its current location, customs status, estimated delivery, and live step-by-step scan history.
+- **Instant Shipping Rate Calculator**: Choose an origin hub, destination hub, service type (*Express Worldwide*, *Global Forwarding*, or *Supply Chain Freight*), and package weight to see an instant price quote.
+- **Book a Shipment**: Sign in with Google to create a new shipment, generate a tracking number, and save sender/recipient details.
+- **My Shipments**: Signed-in customers can view and track the shipments they created without seeing anyone else's shipments or internal admin tools.
+- **Live Customs & Service Advisories**: Displays active regional alerts and shipping notices published by the admin.
+
+### 2. Private Admin Control Tower (`/admin`)
+Hidden from public visitors and **strictly locked to administrator accounts**:
+- **Global Workflow Overview**: Live summary counts of active shipments, packages in transit, customs holds/exceptions, warehouse inventory totals, and hub activity across global gateways (`CVG`, `LAX`, `JFK`, `LEJ`, `LHR`, `SIN`, `HKG`, `NRT`).
+- **Live Tracking Updates**: Search any shipment, change its workflow stage (*Picked Up*, *Hub Sorted*, *Customs Clearance*, *In Transit*, *Out for Delivery*, *Delivered*, *Exception*), update its location and ETA, and publish a new scan milestone that updates the public tracking page immediately.
+- **Warehouse Inventory Tracking**: View stock on hand, reserved quantities, available units, and low-stock alerts across hubs; adjust stock (`+10` / `-10`), add new SKUs, and export inventory as a CSV spreadsheet.
+- **User Management**: View registered users, assign roles (`Admin`, `Operator`, `Customer`), assign warehouse hubs, and activate or suspend accounts.
+- **Website Controls**: Edit the homepage headline, subheadline, announcement banner, shipping rates (`$/kg`), on-time SLA percentage, and service advisories without touching any code.
 
 ---
 
-## Getting Started
+## Before You Start
 
-### 1. Install Dependencies
+You only need two things installed/ready on your computer:
+1. **Node.js (version 20 or newer)** — Download from [nodejs.org](https://nodejs.org/). This automatically installs `npm`.
+2. **A free Firebase project** — Used to store shipments, inventory, users, and handle Google Sign-In. *(If you received this project already configured in AI Studio, `firebase-applet-config.json` is already filled in for you!)*
+
+---
+
+## Step-by-Step Setup Guide
+
+### Step 1: Download & Install Packages
+Open your terminal in the project folder and run:
 
 ```bash
 npm install
 ```
 
-### 2. Configure Environment Variables
+### Step 2: Check Firebase Settings (Only Needed If Using Your Own Firebase Project)
+If you are running this on a brand-new Firebase project instead of the pre-configured one:
 
-Copy `.env.example` to `.env` if you are configuring host URLs or server-side keys:
-
-```bash
-cp .env.example .env
-```
-
-Variables in `.env.example`:
-- `APP_URL`: The base URL where the app is hosted (e.g., `http://localhost:3000`).
-- `GEMINI_API_KEY`: Optional if extending with server-side Gemini capabilities.
-
-### 3. Configure Firebase
-
-The frontend reads its Firebase client configuration from `/firebase-applet-config.json` in the project root:
-
-```json
-{
-  "projectId": "your-firebase-project-id",
-  "appId": "your-firebase-web-app-id",
-  "apiKey": "your-firebase-web-api-key",
-  "authDomain": "your-firebase-project-id.firebaseapp.com",
-  "firestoreDatabaseId": "(default)",
-  "storageBucket": "your-firebase-project-id.firebasestorage.app",
-  "messagingSenderId": "your-sender-id",
-  "measurementId": ""
-}
-```
-
-If you are setting up on a fresh Firebase project:
-1. **Enable Google Sign-In**: In the Firebase Console, go to **Authentication → Sign-in method**, enable **Google**, and add `localhost` (plus your production domain) under **Authorized domains**.
-2. **Create a Firestore Database**: In **Firestore Database**, create a database matching `firestoreDatabaseId` in `firebase-applet-config.json` (use `"(default)"` for standard projects).
-3. **Configure the Bootstrapped Admin Email**:
-   - Update `BOOTSTRAPPED_ADMIN_EMAIL` in `src/lib/firebase.ts`.
-   - Update the matching email check inside `isBootstrappedAdmin()` in `firestore.rules`.
-4. **Deploy Security Rules**:
-   ```bash
-   firebase deploy --only firestore:rules
+1. Go to the [Firebase Console](https://console.firebase.google.com/) and create or open a project.
+2. **Turn on Google Sign-In**:
+   - Open **Authentication → Sign-in method**.
+   - Enable **Google**.
+   - Under **Settings → Authorized domains**, make sure `localhost` is listed.
+3. **Create the Database**:
+   - Open **Firestore Database** and click **Create database**.
+4. **Update `firebase-applet-config.json`** in the root folder with your Firebase project's web app keys:
+   ```json
+   {
+     "projectId": "your-project-id",
+     "appId": "your-app-id",
+     "apiKey": "your-api-key",
+     "authDomain": "your-project-id.firebaseapp.com",
+     "firestoreDatabaseId": "(default)",
+     "storageBucket": "your-project-id.firebasestorage.app",
+     "messagingSenderId": "your-sender-id",
+     "measurementId": ""
+   }
    ```
-   *(You can validate the rules locally beforehand with `npx eslint firestore.rules`.)*
+5. **Set Your Admin Email** (replace the default email with your own Google email in both files):
+   - In `src/lib/firebase.ts`: update `BOOTSTRAPPED_ADMIN_EMAIL`
+   - In `firestore.rules`: update the email inside `isBootstrappedAdmin()`
+6. **Publish the Database Security Rules**:
+   ```bash
+   npx firebase-tools deploy --only firestore:rules
+   ```
 
-### 4. Start the Development Server
+### Step 3: Start the Website
+Run this command in your terminal:
 
 ```bash
 npm run dev
 ```
 
-The application runs on **`http://localhost:3000`** (`vite --port=3000 --host=0.0.0.0`).
+Wait a few seconds, then open your browser and visit:
+- **Public DHL Website**: `http://localhost:3000`
+- **Admin Control Tower**: `http://localhost:3000/admin`
 
 ---
 
-## Initial Data Seeding
+## How to Test Everything Right Away
 
-When you first sign in with the bootstrapped admin Google account and open the **Control Tower**, the app automatically seeds initial sample records into Firestore if `siteConfig/global` does not yet exist:
-- **Sample Trackable Waybills**: `DHL-US-84920144`, `DHL-DE-39104821`, `DHL-SG-77201945`, `DHL-JP-61840291`
-- **Warehouse Inventory SKUs**: `SKU-MED-401`, `SKU-SEMI-902`, `SKU-AUTO-215`, `SKU-RFID-770`, `SKU-PHARMA-118`
-- **Global Service Advisories** & **Homepage Site Configuration**
-
-You can also refresh or re-seed sample network data anytime from **Control Tower → Website & CMS Controls → Seed Sample Network**.
+1. **Log in as the Admin first**:
+   - Go to `http://localhost:3000/admin` and click **Admin Sign In** using the configured admin Google account (`BOOTSTRAPPED_ADMIN_EMAIL`).
+   - On your very first login, the app **automatically creates sample data** in your database:
+     - **4 Sample Tracking Numbers**: `DHL-US-84920144`, `DHL-DE-39104821`, `DHL-SG-77201945`, `DHL-JP-61840291`
+     - **5 Warehouse Inventory SKUs**: `SKU-MED-401`, `SKU-SEMI-902`, `SKU-AUTO-215`, `SKU-RFID-770`, `SKU-PHARMA-118`
+     - **3 Service Advisories** and default homepage settings.
+2. **Try a Live Tracking Update**:
+   - Inside `/admin`, open **Shipments & Tracking**, click **Update Tracking** on `DHL-US-84920144`, add a new scan note, and click **Publish Live Scan**.
+   - Click the waybill number (or go back to `http://localhost:3000` and search `DHL-US-84920144`) to see the public tracking timeline update immediately.
+3. **Test Customer Access**:
+   - Sign in with any *other* Google account on `http://localhost:3000`. That user will be a regular `customer`—they will **not** see the Control Tower link, and visiting `/admin` will block access.
 
 ---
 
-## Available Scripts
+## Useful Commands
 
-| Command | Description |
+| Command | What It Does |
 | :--- | :--- |
-| `npm run dev` | Starts Vite development server on port `3000` |
-| `npm run build` | Builds production bundle into `dist/` |
-| `npm run preview` | Previews the production `dist/` build locally |
-| `npm run lint` | Runs TypeScript type-checking (`tsc --noEmit`) |
-| `npx eslint firestore.rules` | Validates Firestore security rules against `@firebase/eslint-plugin-security-rules` |
+| `npm run dev` | Starts the website locally on `http://localhost:3000` |
+| `npm run build` | Creates a production-ready build inside the `dist/` folder |
+| `npm run preview` | Lets you preview the production build locally |
+| `npm run lint` | Checks all TypeScript code for errors |
+| `npx eslint firestore.rules` | Checks the Firestore security rules for vulnerabilities |
 
 ---
 
-## Project Structure
+## Common Issues & Fixes
 
-```text
-├── firebase-applet-config.json   # Firebase client SDK configuration
-├── firebase-blueprint.json       # Entity schemas and Firestore collection map
-├── firestore.rules               # Production Firestore security rules
-├── index.html                    # HTML entry point & Google Fonts
-├── package.json                  # Dependencies and npm scripts
-└── src/
-    ├── App.tsx                   # Top-level app shell and modal/view routing
-    ├── index.css                 # Tailwind CSS v4 & DHL theme tokens
-    ├── contexts/
-    │   └── FirebaseContext.tsx   # Auth state, RBAC resolution, & live config
-    ├── lib/
-    │   ├── firebase.ts           # Firebase initialization & structured error helper
-    │   └── logisticsService.ts   # Firestore CRUD for shipments, inventory, users, CMS
-    ├── types/
-    │   └── logistics.ts          # Shared TypeScript models & hub/status constants
-    └── components/
-        ├── Navbar.tsx            # Responsive 3-zone top navigation
-        ├── PublicHome.tsx        # DHL US public storefront & tracking entry
-        ├── TrackingPanel.tsx     # Real-time milestone timeline viewer
-        ├── ShippingModals.tsx    # Quote calculator & shipment creation modals
-        ├── ControlTower.tsx      # Logistics dashboard shell & overview
-        └── dashboard/
-            ├── ShipmentsManager.tsx
-            ├── InventoryManager.tsx
-            ├── UsersManager.tsx
-            └── WebsiteControls.tsx
-```
+- **Google Sign-In popup closes or says `auth/unauthorized-domain`**:
+  Add your domain (for example `localhost` or your deployed domain) in **Firebase Console → Authentication → Settings → Authorized domains**.
+- **Tracking shows "No active shipment record found"**:
+  Sign in once at `/admin` with the admin Google account so the initial sample shipments are created in Firestore, or click **Control Tower → Website & CMS Controls → Seed Sample Network**.
+- **"Administrator Privileges Required" when opening `/admin`**:
+  You are signed in with a customer or operator Google account. Sign out and sign in with the admin email configured in `src/lib/firebase.ts` and `firestore.rules` (or have an existing admin promote your account in **User Management**).
+
+---
+
+## Where Important Files Live
+
+- `src/App.tsx` — Main app router (`/` for public site, `/admin` for Admin Control Tower)
+- `src/components/PublicHome.tsx` — Public DHL homepage, tracking search, divisions, advisories, and footer
+- `src/components/TrackingPanel.tsx` — Live package tracking view and scan history timeline
+- `src/components/ShippingModals.tsx` — Rate quote calculator and new shipment form
+- `src/components/CustomerShipmentsModal.tsx` — Signed-in customer's own shipment list
+- `src/components/ControlTower.tsx` — Admin-only dashboard shell and overview metrics
+- `src/components/dashboard/` — Admin modules (`ShipmentsManager`, `InventoryManager`, `UsersManager`, `WebsiteControls`)
+- `src/lib/firebase.ts` — Firebase connection setup and admin email configuration
+- `src/lib/logisticsService.ts` — All database read/write actions and initial sample data seeder
+- `firestore.rules` — Database security rules controlling who can read or edit data
