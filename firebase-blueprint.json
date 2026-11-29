@@ -47,7 +47,7 @@
       "type": "object",
       "properties": {
         "waybill": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "serviceType": { "type": "string", "enum": ["DHL Express Worldwide", "DHL Global Forwarding", "DHL Supply Chain Freight", "DHL eCommerce"] },
+        "serviceType": { "type": "string", "enum": ["DHL Express Worldwide", "DHL Global Forwarding", "DHL Supply Chain Freight", "DHL eCommerce", "Express Worldwide", "Global Forwarding", "Supply Chain Freight", "eCommerce"] },
         "originCity": { "type": "string", "minLength": 1, "maxLength": 80 },
         "originCountry": { "type": "string", "minLength": 2, "maxLength": 60 },
         "originHub": { "type": "string", "minLength": 2, "maxLength": 24 },
@@ -125,7 +125,7 @@
     },
     "ServiceAdvisory": {
       "title": "Service Advisory",
-      "description": "Public DHL trade, customs, or operational advisory controlled by admins.",
+      "description": "Public trade, customs, or operational advisory controlled by admins.",
       "type": "object",
       "properties": {
         "title": { "type": "string", "minLength": 3, "maxLength": 140 },
@@ -141,9 +141,22 @@
     },
     "SiteConfig": {
       "title": "Site Configuration",
-      "description": "Global homepage settings and dynamic rate multipliers controlled by admins.",
+      "description": "Global company branding, homepage settings, and dynamic rate multipliers controlled by admins.",
       "type": "object",
       "properties": {
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "companyTagline": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "regionLabel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "waybillPrefix": { "type": "string", "minLength": 2, "maxLength": 10, "pattern": "^[A-Z0-9]+$" },
+        "primaryColor": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "accentColor": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "supportEmail": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "supportPhone": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "footerCopyright": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "expressLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "forwardingLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "supplyChainLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "sustainabilityLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
         "heroHeadline": { "type": "string", "minLength": 5, "maxLength": 160 },
         "heroSubheadline": { "type": "string", "minLength": 5, "maxLength": 280 },
         "announcementBanner": { "type": "string", "minLength": 0, "maxLength": 200 },
@@ -154,7 +167,14 @@
         "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["heroHeadline", "heroSubheadline", "announcementBanner", "expressRatePerKg", "forwardingRatePerKg", "groundRatePerKg", "onTimeSlaPercent", "updatedBy", "updatedAt"]
+      "required": [
+        "companyName", "companyTagline", "regionLabel", "waybillPrefix",
+        "primaryColor", "accentColor", "supportEmail", "supportPhone",
+        "footerCopyright", "expressLabel", "forwardingLabel", "supplyChainLabel",
+        "sustainabilityLabel", "heroHeadline", "heroSubheadline", "announcementBanner",
+        "expressRatePerKg", "forwardingRatePerKg", "groundRatePerKg",
+        "onTimeSlaPercent", "updatedBy", "updatedAt"
+      ]
     }
   },
   "firestore": {

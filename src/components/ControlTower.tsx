@@ -142,7 +142,13 @@ export function ControlTower({
     return (
       <div className="min-h-[calc(100vh-64px)] bg-neutral-50 flex items-center justify-center p-8">
         <div className="space-y-3 text-center">
-          <div className="w-8 h-8 border-2 border-[#D40511] border-t-transparent rounded-full animate-spin mx-auto" />
+          <div
+            className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin mx-auto"
+            style={{
+              borderColor: siteConfig.primaryColor,
+              borderTopColor: 'transparent',
+            }}
+          />
           <p className="text-sm text-neutral-600">Verifying administrator credentials...</p>
         </div>
       </div>
@@ -153,7 +159,10 @@ export function ControlTower({
     return (
       <div className="min-h-[calc(100vh-64px)] bg-neutral-50 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white border border-neutral-200 rounded-xl p-8 space-y-6">
-          <div className="w-12 h-12 rounded-lg bg-[#FFCC00] flex items-center justify-center text-neutral-950">
+          <div
+            className="w-12 h-12 rounded-lg flex items-center justify-center text-neutral-950"
+            style={{ backgroundColor: siteConfig.accentColor }}
+          >
             <Globe className="w-6 h-6" />
           </div>
           <div className="space-y-2">
@@ -161,14 +170,15 @@ export function ControlTower({
               Administrator Sign-In
             </h1>
             <p className="text-sm text-neutral-600 leading-relaxed">
-              The DHL Logistics Control Tower is restricted to authorized administrators. Sign in with an administrator Google account to continue.
+              The {siteConfig.companyName} Logistics Control Tower is restricted to authorized administrators. Sign in with an administrator Google account to continue.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="button"
               onClick={signInWithGoogle}
-              className="flex-1 py-3 px-4 bg-[#D40511] hover:bg-[#B0040E] text-white text-sm font-semibold rounded-md transition-colors cursor-pointer"
+              style={{ backgroundColor: siteConfig.primaryColor }}
+              className="flex-1 py-3 px-4 text-white text-sm font-semibold rounded-md hover:opacity-90 transition-opacity cursor-pointer"
             >
               Admin Sign In
             </button>
@@ -189,7 +199,10 @@ export function ControlTower({
     return (
       <div className="min-h-[calc(100vh-64px)] bg-neutral-50 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white border border-neutral-200 rounded-xl p-8 space-y-5">
-          <div className="w-12 h-12 rounded-lg bg-red-50 flex items-center justify-center text-[#D40511]">
+          <div
+            className="w-12 h-12 rounded-lg bg-red-50 flex items-center justify-center"
+            style={{ color: siteConfig.primaryColor }}
+          >
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div className="space-y-2">
@@ -205,7 +218,7 @@ export function ControlTower({
             onClick={onBackHome}
             className="w-full py-3 px-4 bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold rounded-md transition-colors cursor-pointer"
           >
-            Return to DHL Storefront
+            Return to {siteConfig.companyName} Storefront
           </button>
         </div>
       </div>
@@ -222,7 +235,7 @@ export function ControlTower({
     { id: 'shipments', label: 'Shipments & Tracking', icon: Truck },
     { id: 'inventory', label: 'Warehouse Inventory', icon: Boxes },
     { id: 'users', label: 'User Management', icon: Users, adminOnly: true },
-    { id: 'website', label: 'Website & CMS Controls', icon: Settings, adminOnly: true },
+    { id: 'website', label: 'Website & Brand Controls', icon: Settings, adminOnly: true },
   ];
 
   const visibleNav = navItems.filter((item) => !item.adminOnly || isAdmin);
@@ -265,9 +278,10 @@ export function ControlTower({
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
+                style={active ? { backgroundColor: siteConfig.accentColor } : undefined}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#FFCC00] text-neutral-950 font-semibold'
+                    ? 'text-neutral-950 font-semibold'
                     : 'text-neutral-700 hover:bg-neutral-100'
                 }`}
               >
@@ -285,7 +299,7 @@ export function ControlTower({
             className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded-md transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to DHL Storefront</span>
+            <span>Return to {siteConfig.companyName} Storefront</span>
           </button>
         </div>
       </aside>
@@ -297,7 +311,7 @@ export function ControlTower({
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="text-xs text-neutral-500">
-                DHL Control Tower <span aria-hidden="true">/</span>{' '}
+                {siteConfig.companyName} Control Tower <span aria-hidden="true">/</span>{' '}
                 <span className="text-neutral-900 font-semibold">{activeTabLabel}</span>
               </p>
               <h1 className="text-lg sm:text-xl font-bold text-neutral-900 truncate mt-0.5">
@@ -308,7 +322,8 @@ export function ControlTower({
             <button
               type="button"
               onClick={onOpenNewShipment}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#D40511] hover:bg-[#B0040E] text-white text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              style={{ backgroundColor: siteConfig.primaryColor }}
+              className="inline-flex items-center gap-2 px-4 py-2 text-white text-xs font-semibold rounded-md hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
             >
               <PackagePlus className="w-4 h-4" />
               <span>Dispatch Shipment</span>
@@ -317,20 +332,22 @@ export function ControlTower({
 
           {/* Mobile Horizontal Tab Switcher */}
           <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto pb-1">
-            {visibleNav.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`px-3 py-2 text-xs font-semibold rounded-md whitespace-nowrap shrink-0 min-h-[40px] ${
-                  activeTab === item.id
-                    ? 'bg-[#FFCC00] text-neutral-950'
-                    : 'bg-neutral-100 text-neutral-700'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            {visibleNav.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  style={active ? { backgroundColor: siteConfig.accentColor } : undefined}
+                  className={`px-3 py-2 text-xs font-semibold rounded-md whitespace-nowrap shrink-0 min-h-[40px] ${
+                    active ? 'text-neutral-950' : 'bg-neutral-100 text-neutral-700'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -370,7 +387,10 @@ export function ControlTower({
 
                     <div className="bg-white border border-neutral-200 rounded-lg p-5 space-y-1.5">
                       <p className="text-xs text-neutral-500">Customs &amp; Exceptions</p>
-                      <p className="text-2xl font-extrabold text-[#D40511] font-mono tabular-nums">
+                      <p
+                        className="text-2xl font-extrabold font-mono tabular-nums"
+                        style={{ color: siteConfig.primaryColor }}
+                      >
                         {customsOrExceptionCount}
                       </p>
                       <p className="text-xs text-neutral-600">
@@ -404,7 +424,8 @@ export function ControlTower({
                       <button
                         type="button"
                         onClick={() => setActiveTab('shipments')}
-                        className="text-xs font-semibold text-[#D40511] hover:underline self-start sm:self-auto cursor-pointer"
+                        style={{ color: siteConfig.primaryColor }}
+                        className="text-xs font-semibold hover:underline self-start sm:self-auto cursor-pointer"
                       >
                         Manage All Waybills →
                       </button>
@@ -471,6 +492,7 @@ export function ControlTower({
               {activeTab === 'shipments' && (
                 <ShipmentsManager
                   shipments={shipments}
+                  siteConfig={siteConfig}
                   isStaff={isStaff}
                   isAdmin={isAdmin}
                   onOpenNewShipment={onOpenNewShipment}
@@ -481,6 +503,7 @@ export function ControlTower({
               {activeTab === 'inventory' && (
                 <InventoryManager
                   items={inventory}
+                  siteConfig={siteConfig}
                   isStaff={isStaff}
                   isAdmin={isAdmin}
                 />

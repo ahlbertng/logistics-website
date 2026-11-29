@@ -11,19 +11,24 @@ import {
 import {
   deleteShipmentRecord,
   formatFirestoreTimestamp,
+  getShipmentContact,
   pushShipmentTrackingUpdate,
 } from '../../lib/logisticsService';
 import {
   CustomsStatus,
+  formatServiceDisplayName,
   GLOBAL_HUBS,
   Shipment,
+  ShipmentContact,
   ShipmentStatus,
   SHIPMENT_STATUS_META,
+  SiteConfig,
   WORKFLOW_STAGES,
 } from '../../types/logistics';
 
 interface ShipmentsManagerProps {
   shipments: Shipment[];
+  siteConfig: SiteConfig;
   isStaff: boolean;
   isAdmin: boolean;
   onOpenNewShipment: () => void;
@@ -32,6 +37,7 @@ interface ShipmentsManagerProps {
 
 export function ShipmentsManager({
   shipments,
+  siteConfig,
   isStaff,
   isAdmin,
   onOpenNewShipment,
@@ -40,6 +46,8 @@ export function ShipmentsManager({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ShipmentStatus | 'all'>('all');
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
+  const [contactInfo, setContactInfo] = useState<ShipmentContact | null>(null);
+  const [loadingContact, setLoadingContact] = useState(false);
 
   // Tracking Update Form State
   const [nextStatus, setNextStatus] = useState<ShipmentStatus>('in_transit');
@@ -63,7 +71,7 @@ export function ShipmentsManager({
     return matchesStatus && matchesSearch;
   });
 
-  const openUpdater = (s: Shipment) => {
+  const openUpdater = async (s: Shipment) => {
     setSelectedShipment(s);
     setNextStatus(s.status === 'delivered' ? 'delivered' : s.status);
     setNextLocation(s.currentLocation);
@@ -72,6 +80,16 @@ export function ShipmentsManager({
     setNextEta(s.estimatedDelivery);
     setScanNote('');
     setFeedback(null);
+    setContactInfo(null);
+    setLoadingContact(true);
+    try {
+      const contact = await getShipmentContact(s.waybill);
+      setContactInfo(contact);
+    } catch {
+      setContactInfo(null);
+    } finally {
+      setLoadingContact(false);
+    }
   };
 
   const handlePushUpdate = async (e: React.FormEvent) => {
@@ -150,7 +168,8 @@ export function ShipmentsManager({
         <button
           type="button"
           onClick={onOpenNewShipment}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-[#D40511] hover:bg-[#B0040E] text-white text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start lg:self-auto"
+          style={{ backgroundColor: siteConfig.primaryColor }}
+          className="inline-flex items-center gap-2 px-4 py-2 text-white text-xs font-semibold rounded-md hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer self-start lg:self-auto"
         >
           <PackagePlus className="w-4 h-4" />
           <span>New Shipment</span>
@@ -191,12 +210,15 @@ export function ShipmentsManager({
                         <button
                           type="button"
                           onClick={() => onInspectWaybill(s.waybill)}
-                          className="hover:text-[#D40511] hover:underline cursor-pointer"
+                          className="hover:underline cursor-pointer"
+                          style={{ color: siteConfig.primaryColor }}
                         >
                           {s.waybill}
                         </button>
                       </td>
-                      <td className="py-3 px-4 text-neutral-700 whitespace-nowrap">{s.serviceType}</td>
+                      <td className="py-3 px-4 text-neutral-700 whitespace-nowrap">
+                        {formatServiceDisplayName(s.serviceType, siteConfig.companyName)}
+                      </td>
                       <td className="py-3 px-4 text-neutral-700 whitespace-nowrap">
                         {s.originHub} → {s.destHub}
                       </td>
@@ -222,7 +244,8 @@ export function ShipmentsManager({
                             <button
                               type="button"
                               onClick={() => openUpdater(s)}
-                              className="px-2.5 py-1.5 text-xs font-semibold text-neutral-900 bg-[#FFCC00] hover:bg-amber-400 rounded transition-colors cursor-pointer"
+                              style={{ backgroundColor: siteConfig.accentColor }}
+                              className="px-2.5 py-1.5 text-xs font-semibold text-neutral-950 rounded hover:opacity-90 transition-opacity cursor-pointer"
                             >
                               Update Tracking
                             </button>
@@ -231,7 +254,7 @@ export function ShipmentsManager({
                             <button
                               type="button"
                               onClick={() => deleteShipmentRecord(s.waybill)}
-                              className="p-1.5 text-neutral-400 hover:text-[#D40511] rounded cursor-pointer"
+                              className="p-1.5 text-neutral-400 hover:text-red-600 rounded cursor-pointer"
                               aria-label={`Delete ${s.waybill}`}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -251,10 +274,12 @@ export function ShipmentsManager({
       {/* Real-Time Tracking Update Drawer/Modal */}
       {selectedShipment && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-neutral-200 rounded-xl max-w-lg w-full overflow-hidden">
-            <div className="bg-neutral-900 text-white px-6 py-4 flex items-center justify-between">
+          <div className="bg-white border border-neutral-200 rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="bg-neutral-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
               <div>
-                <p className="text-xs font-mono text-[#FFCC00]">{selectedShipment.waybill}</p>
+                <p className="text-xs font-mono" style={{ color: siteConfig.accentColor }}>
+                  {selectedShipment.waybill}
+                </p>
                 <h3 className="text-base font-bold">Push Real-Time Tracking Scan</h3>
               </div>
               <button
@@ -267,7 +292,32 @@ export function ShipmentsManager({
               </button>
             </div>
 
-            <form onSubmit={handlePushUpdate} className="p-6 space-y-4">
+            <form onSubmit={handlePushUpdate} className="p-6 space-y-4 overflow-y-auto">
+              {/* Isolated Private Contacts Summary */}
+              <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-3 text-xs space-y-1">
+                <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
+                  Shipper &amp; Recipient Manifest
+                </p>
+                {loadingContact ? (
+                  <p className="text-neutral-500">Loading manifest contacts...</p>
+                ) : contactInfo ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+                    <div>
+                      <span className="text-neutral-500">Shipper: </span>
+                      <span className="font-semibold text-neutral-900">{contactInfo.shipperName}</span>
+                      <p className="text-neutral-500 truncate">{contactInfo.shipperEmail}</p>
+                    </div>
+                    <div>
+                      <span className="text-neutral-500">Recipient: </span>
+                      <span className="font-semibold text-neutral-900">{contactInfo.recipientName}</span>
+                      <p className="text-neutral-500 truncate">{contactInfo.recipientEmail}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-neutral-500">No private contact manifest attached.</p>
+                )}
+              </div>
+
               {feedback && (
                 <div className="flex items-center gap-2 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md p-3">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -386,7 +436,8 @@ export function ShipmentsManager({
                 <button
                   type="submit"
                   disabled={updating}
-                  className="px-5 py-2 text-xs font-semibold text-white bg-[#D40511] hover:bg-[#B0040E] disabled:opacity-60 rounded-md"
+                  style={{ backgroundColor: siteConfig.primaryColor }}
+                  className="px-5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 rounded-md cursor-pointer"
                 >
                   {updating ? 'Publishing Scan...' : 'Publish Live Scan'}
                 </button>

@@ -98,7 +98,7 @@ export function UsersManager({ users, currentUserUid }: UsersManagerProps) {
             <Users className="w-8 h-8 text-neutral-400 mx-auto" />
             <h3 className="text-sm font-bold text-neutral-900">No users found</h3>
             <p className="text-xs text-neutral-500">
-              Users appear here automatically when they sign in to the DHL portal.
+              Users appear here automatically when they sign in to the logistics portal.
             </p>
           </div>
         ) : (

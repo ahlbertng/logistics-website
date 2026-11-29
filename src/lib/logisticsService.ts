@@ -117,6 +117,7 @@ export async function lookupShipmentByWaybill(waybillInput: string): Promise<{
 
 export interface CreateShipmentInput {
   waybill?: string;
+  waybillPrefix?: string;
   serviceType: ShipmentServiceType;
   originCity: string;
   originCountry: string;
@@ -137,14 +138,25 @@ export interface CreateShipmentInput {
   initialCustoms?: CustomsStatus;
 }
 
+export async function getShipmentContact(waybill: string): Promise<ShipmentContact | null> {
+  const cleanId = sanitizeId(waybill, FIELD_LIMITS.waybillMax);
+  try {
+    const snap = await getDoc(doc(db, 'shipments', cleanId, 'private', 'contacts'));
+    return snap.exists() ? (snap.data() as ShipmentContact) : null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `shipments/${cleanId}/private/contacts`);
+  }
+}
+
 export async function createShipmentRecord(input: CreateShipmentInput): Promise<string> {
   const user = auth.currentUser;
   if (!user) throw new Error('Authentication required to create a shipment.');
 
   const randomDigits = Math.floor(10000000 + Math.random() * 90000000);
   const countryPrefix = sanitizeId(input.originCountry.slice(0, 2).toUpperCase(), 2) || 'US';
+  const brandPrefix = (input.waybillPrefix || 'DHL').replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 10) || 'DHL';
   const waybill = sanitizeId(
-    input.waybill ? input.waybill.toUpperCase() : `DHL-${countryPrefix}-${randomDigits}`,
+    input.waybill ? input.waybill.toUpperCase() : `${brandPrefix}-${countryPrefix}-${randomDigits}`,
     FIELD_LIMITS.waybillMax
   );
 
@@ -426,7 +438,23 @@ export async function saveSiteConfig(config: Omit<SiteConfig, 'updatedBy' | 'upd
   const user = auth.currentUser;
   if (!user) throw new Error('Authentication required.');
 
+  const cleanPrefix = config.waybillPrefix.replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, FIELD_LIMITS.waybillPrefixMax);
+  const hexOk = (val: string, fallback: string) => (/^#[0-9A-Fa-f]{6}$/.test(val.trim()) ? val.trim() : fallback);
+
   const payload = {
+    companyName: sanitizeStr(config.companyName, FIELD_LIMITS.companyNameMax) || DEFAULT_SITE_CONFIG.companyName,
+    companyTagline: sanitizeStr(config.companyTagline, FIELD_LIMITS.companyTaglineMax) || DEFAULT_SITE_CONFIG.companyTagline,
+    regionLabel: sanitizeStr(config.regionLabel, FIELD_LIMITS.regionLabelMax) || DEFAULT_SITE_CONFIG.regionLabel,
+    waybillPrefix: cleanPrefix.length >= 2 ? cleanPrefix : DEFAULT_SITE_CONFIG.waybillPrefix,
+    primaryColor: hexOk(config.primaryColor, DEFAULT_SITE_CONFIG.primaryColor),
+    accentColor: hexOk(config.accentColor, DEFAULT_SITE_CONFIG.accentColor),
+    supportEmail: sanitizeStr(config.supportEmail, FIELD_LIMITS.emailMax) || DEFAULT_SITE_CONFIG.supportEmail,
+    supportPhone: sanitizeStr(config.supportPhone, FIELD_LIMITS.supportPhoneMax) || DEFAULT_SITE_CONFIG.supportPhone,
+    footerCopyright: sanitizeStr(config.footerCopyright, FIELD_LIMITS.footerCopyrightMax) || DEFAULT_SITE_CONFIG.footerCopyright,
+    expressLabel: sanitizeStr(config.expressLabel, FIELD_LIMITS.divisionLabelMax) || DEFAULT_SITE_CONFIG.expressLabel,
+    forwardingLabel: sanitizeStr(config.forwardingLabel, FIELD_LIMITS.divisionLabelMax) || DEFAULT_SITE_CONFIG.forwardingLabel,
+    supplyChainLabel: sanitizeStr(config.supplyChainLabel, FIELD_LIMITS.divisionLabelMax) || DEFAULT_SITE_CONFIG.supplyChainLabel,
+    sustainabilityLabel: sanitizeStr(config.sustainabilityLabel, FIELD_LIMITS.divisionLabelMax) || DEFAULT_SITE_CONFIG.sustainabilityLabel,
     heroHeadline: sanitizeStr(config.heroHeadline, FIELD_LIMITS.heroHeadlineMax),
     heroSubheadline: sanitizeStr(config.heroSubheadline, FIELD_LIMITS.heroSubheadlineMax),
     announcementBanner: sanitizeStr(config.announcementBanner, FIELD_LIMITS.bannerMax),

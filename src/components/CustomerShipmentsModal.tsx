@@ -3,7 +3,11 @@ import { Package, PackagePlus, Search, X } from 'lucide-react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { Shipment, SHIPMENT_STATUS_META } from '../types/logistics';
+import {
+  formatServiceDisplayName,
+  Shipment,
+  SHIPMENT_STATUS_META,
+} from '../types/logistics';
 
 interface CustomerShipmentsModalProps {
   open: boolean;
@@ -18,7 +22,7 @@ export function CustomerShipmentsModal({
   onTrackWaybill,
   onCreateShipment,
 }: CustomerShipmentsModalProps) {
-  const { user, signInWithGoogle } = useFirebase();
+  const { user, siteConfig, signInWithGoogle } = useFirebase();
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -58,10 +62,15 @@ export function CustomerShipmentsModal({
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white border border-neutral-200 rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
-        <div className="bg-[#FFCC00] px-6 py-4 flex items-center justify-between shrink-0">
+        <div
+          className="px-6 py-4 flex items-center justify-between shrink-0"
+          style={{ backgroundColor: siteConfig.accentColor }}
+        >
           <div className="flex items-center gap-2.5">
             <Package className="w-5 h-5 text-neutral-950" />
-            <h3 className="text-base font-bold text-neutral-950">My DHL Shipments</h3>
+            <h3 className="text-base font-bold text-neutral-950">
+              My {siteConfig.companyName} Shipments
+            </h3>
           </div>
           <button
             type="button"
@@ -82,7 +91,8 @@ export function CustomerShipmentsModal({
               <button
                 type="button"
                 onClick={signInWithGoogle}
-                className="w-full py-3 bg-[#D40511] hover:bg-[#B0040E] text-white text-sm font-semibold rounded-md transition-colors cursor-pointer"
+                style={{ backgroundColor: siteConfig.primaryColor }}
+                className="w-full py-3 text-white text-sm font-semibold rounded-md hover:opacity-90 transition-opacity cursor-pointer"
               >
                 Sign In with Google
               </button>
@@ -99,7 +109,7 @@ export function CustomerShipmentsModal({
               <div className="space-y-1">
                 <h4 className="text-sm font-bold text-neutral-900">No booked shipments yet</h4>
                 <p className="text-xs text-neutral-500 max-w-sm mx-auto">
-                  Create your first DHL waybill to track parcels and freight from pickup to delivery.
+                  Create your first {siteConfig.companyName} waybill to track parcels and freight from pickup to delivery.
                 </p>
               </div>
               <button
@@ -108,7 +118,8 @@ export function CustomerShipmentsModal({
                   onClose();
                   onCreateShipment();
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#D40511] hover:bg-[#B0040E] text-white text-xs font-semibold rounded-md cursor-pointer"
+                style={{ backgroundColor: siteConfig.primaryColor }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-white text-xs font-semibold rounded-md hover:opacity-90 transition-opacity cursor-pointer"
               >
                 <PackagePlus className="w-4 h-4" />
                 <span>Create First Shipment</span>
@@ -127,7 +138,9 @@ export function CustomerShipmentsModal({
                       <div className="flex items-center gap-2 text-xs">
                         <span className="font-mono font-bold text-neutral-900">{s.waybill}</span>
                         <span className="text-neutral-400">·</span>
-                        <span className="text-neutral-600">{s.serviceType}</span>
+                        <span className="text-neutral-600">
+                          {formatServiceDisplayName(s.serviceType, siteConfig.companyName)}
+                        </span>
                       </div>
                       <p className="text-sm font-semibold text-neutral-900">
                         {s.originCity} → {s.destCity}

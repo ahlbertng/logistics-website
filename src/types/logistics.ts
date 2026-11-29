@@ -5,7 +5,11 @@ export type ShipmentServiceType =
   | 'DHL Express Worldwide'
   | 'DHL Global Forwarding'
   | 'DHL Supply Chain Freight'
-  | 'DHL eCommerce';
+  | 'DHL eCommerce'
+  | 'Express Worldwide'
+  | 'Global Forwarding'
+  | 'Supply Chain Freight'
+  | 'eCommerce';
 
 export type ShipmentStatus =
   | 'label_created'
@@ -22,6 +26,7 @@ export type InventoryStatus = 'optimal' | 'low_stock' | 'out_of_stock';
 export type AdvisorySeverity = 'info' | 'warning' | 'critical';
 
 export const VALID_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
+export const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
 
 export const FIELD_LIMITS = {
   idMax: 128,
@@ -40,6 +45,13 @@ export const FIELD_LIMITS = {
   categoryMax: 60,
   advisoryTitleMax: 140,
   advisorySummaryMax: 400,
+  companyNameMax: 60,
+  companyTaglineMax: 120,
+  regionLabelMax: 80,
+  waybillPrefixMax: 10,
+  supportPhoneMax: 32,
+  footerCopyrightMax: 120,
+  divisionLabelMax: 60,
   heroHeadlineMax: 160,
   heroSubheadlineMax: 280,
   bannerMax: 200,
@@ -133,6 +145,19 @@ export interface ServiceAdvisory {
 }
 
 export interface SiteConfig {
+  companyName: string;
+  companyTagline: string;
+  regionLabel: string;
+  waybillPrefix: string;
+  primaryColor: string;
+  accentColor: string;
+  supportEmail: string;
+  supportPhone: string;
+  footerCopyright: string;
+  expressLabel: string;
+  forwardingLabel: string;
+  supplyChainLabel: string;
+  sustainabilityLabel: string;
   heroHeadline: string;
   heroSubheadline: string;
   announcementBanner: string;
@@ -145,6 +170,19 @@ export interface SiteConfig {
 }
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
+  companyName: 'DHL',
+  companyTagline: 'Excellence. Simply delivered.',
+  regionLabel: 'United States · Global Express & Supply Chain Network',
+  waybillPrefix: 'DHL',
+  primaryColor: '#D40511',
+  accentColor: '#FFCC00',
+  supportEmail: 'support@logistics-portal.example',
+  supportPhone: '+1 (800) 225-5345',
+  footerCopyright: '© 2026 DHL Global Logistics Platform · United States Portal',
+  expressLabel: 'Express Worldwide',
+  forwardingLabel: 'Global Forwarding',
+  supplyChainLabel: 'Supply Chain & Warehousing',
+  sustainabilityLabel: 'GoGreen Plus Corridors',
   heroHeadline: 'Global shipping and end-to-end supply chain visibility',
   heroSubheadline:
     'Time-definite international express, multimodal air and ocean freight, and automated warehouse inventory orchestration across 220+ countries and territories.',
@@ -157,6 +195,12 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   updatedBy: 'system',
   updatedAt: null,
 };
+
+export function formatServiceDisplayName(serviceType: string, companyName: string): string {
+  const cleanBrand = companyName.trim() || 'DHL';
+  const stripped = serviceType.replace(/^DHL\s+/i, '');
+  return `${cleanBrand} ${stripped}`;
+}
 
 export const GLOBAL_HUBS = [
   { code: 'CVG-US-01', city: 'Cincinnati, OH', country: 'United States', region: 'Americas' },

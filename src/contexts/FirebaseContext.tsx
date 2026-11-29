@@ -40,6 +40,7 @@ interface FirebaseContextValue {
   role: UserRole | 'guest';
   isStaff: boolean;
   isAdmin: boolean;
+  isSuspended: boolean;
   authReady: boolean;
   siteConfig: SiteConfig;
   advisories: ServiceAdvisory[];
@@ -59,17 +60,33 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const [advisories, setAdvisories] = useState<ServiceAdvisory[]>([]);
 
+  // Sync document title, metadata, and CSS custom brand colors with live SiteConfig
+  useEffect(() => {
+    document.title = `${siteConfig.companyName} | ${siteConfig.expressLabel}, Tracking & Supply Chain`;
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute(
+        'content',
+        `${siteConfig.companyName} — ${siteConfig.heroSubheadline}`
+      );
+    }
+    document.documentElement.style.setProperty('--brand-primary', siteConfig.primaryColor);
+    document.documentElement.style.setProperty('--brand-accent', siteConfig.accentColor);
+  }, [siteConfig]);
+
   // Public listeners for global site config and active advisories
   useEffect(() => {
     const unsubConfig = onSnapshot(
       doc(db, 'siteConfig', 'global'),
       (snap) => {
         if (snap.exists()) {
-          setSiteConfig(snap.data() as SiteConfig);
+          setSiteConfig({
+            ...DEFAULT_SITE_CONFIG,
+            ...(snap.data() as Partial<SiteConfig>),
+          });
         }
       },
       (error) => {
-        // Only log cleanly on public config listener
         console.warn('Site config listener notice:', error.message);
       }
     );
@@ -129,9 +146,9 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
           const initialRole: UserRole = isBootstrappedAdmin ? 'admin' : 'customer';
           const newProfile: UserProfile = {
             uid: firebaseUser.uid,
-            email: sanitizeStr(firebaseUser.email || 'user@dhl-logistics.internal', FIELD_LIMITS.emailMax),
+            email: sanitizeStr(firebaseUser.email || 'user@logistics.internal', FIELD_LIMITS.emailMax),
             displayName: sanitizeStr(
-              firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'DHL User',
+              firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Account User',
               FIELD_LIMITS.displayNameMax
             ),
             role: initialRole,
@@ -154,7 +171,6 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (isBootstrappedAdmin) {
-          // Ensure initial global network data exists on first admin login
           await seedInitialNetworkData(false);
         }
 
@@ -167,7 +183,6 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
               if (isBootstrappedAdmin) {
                 setRole('admin');
               } else {
-                // Verify role against trusted grants
                 try {
                   const [adminSnap, opSnap] = await Promise.all([
                     getDoc(doc(db, 'admins', firebaseUser.uid)),
@@ -178,7 +193,7 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
                   } else if (opSnap.exists()) {
                     setRole('operator');
                   } else {
-                    setRole(data.role === 'customer' ? 'customer' : 'customer');
+                    setRole('customer');
                   }
                 } catch {
                   setRole('customer');
@@ -218,8 +233,9 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
     await signOut(auth);
   };
 
-  const isAdmin = role === 'admin';
-  const isStaff = role === 'admin' || role === 'operator';
+  const isSuspended = userProfile?.status === 'suspended';
+  const isAdmin = role === 'admin' && !isSuspended;
+  const isStaff = (role === 'admin' || role === 'operator') && !isSuspended;
 
   return (
     <FirebaseContext.Provider
@@ -229,6 +245,7 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
         role,
         isStaff,
         isAdmin,
+        isSuspended,
         authReady,
         siteConfig,
         advisories,

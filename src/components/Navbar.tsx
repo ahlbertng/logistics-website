@@ -20,8 +20,10 @@ export function Navbar({
   onOpenShip,
   onOpenMyShipments,
 }: NavbarProps) {
-  const { user, isAdmin, signInWithGoogle, signOutUser } = useFirebase();
+  const { user, isAdmin, siteConfig, signInWithGoogle, signOutUser } = useFirebase();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const primaryColor = siteConfig.primaryColor || '#D40511';
 
   const handleLink = (view: AppView, sectionId?: string) => {
     setMobileMenuOpen(false);
@@ -38,8 +40,8 @@ export function Navbar({
             e.preventDefault();
             handleLink('home', 'top');
           }}
-          className="whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D40511]"
-          aria-label="DHL Home"
+          className="whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4"
+          aria-label={`${siteConfig.companyName} Home`}
         >
           <DhlLogo />
         </a>
@@ -49,7 +51,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => handleLink('home', 'track-section')}
-            className="whitespace-nowrap shrink-0 py-1 hover:text-[#D40511] hover:underline underline-offset-8 decoration-2 decoration-[#D40511] transition-colors cursor-pointer"
+            className="whitespace-nowrap shrink-0 py-1 hover:text-neutral-950 hover:underline underline-offset-8 decoration-2 transition-colors cursor-pointer"
           >
             Track
           </button>
@@ -59,7 +61,7 @@ export function Navbar({
               setMobileMenuOpen(false);
               onOpenShip();
             }}
-            className="whitespace-nowrap shrink-0 py-1 hover:text-[#D40511] hover:underline underline-offset-8 decoration-2 decoration-[#D40511] transition-colors cursor-pointer"
+            className="whitespace-nowrap shrink-0 py-1 hover:text-neutral-950 hover:underline underline-offset-8 decoration-2 transition-colors cursor-pointer"
           >
             Ship
           </button>
@@ -69,14 +71,14 @@ export function Navbar({
               setMobileMenuOpen(false);
               onOpenQuote();
             }}
-            className="whitespace-nowrap shrink-0 py-1 hover:text-[#D40511] hover:underline underline-offset-8 decoration-2 decoration-[#D40511] transition-colors cursor-pointer"
+            className="whitespace-nowrap shrink-0 py-1 hover:text-neutral-950 hover:underline underline-offset-8 decoration-2 transition-colors cursor-pointer"
           >
             Get Quote
           </button>
           <button
             type="button"
             onClick={() => handleLink('home', 'divisions-section')}
-            className="whitespace-nowrap shrink-0 py-1 hover:text-[#D40511] hover:underline underline-offset-8 decoration-2 decoration-[#D40511] transition-colors cursor-pointer"
+            className="whitespace-nowrap shrink-0 py-1 hover:text-neutral-950 hover:underline underline-offset-8 decoration-2 transition-colors cursor-pointer"
           >
             Logistics
           </button>
@@ -87,7 +89,7 @@ export function Navbar({
                 setMobileMenuOpen(false);
                 onOpenMyShipments();
               }}
-              className="whitespace-nowrap shrink-0 py-1 hover:text-[#D40511] hover:underline underline-offset-8 decoration-2 decoration-[#D40511] transition-colors cursor-pointer"
+              className="whitespace-nowrap shrink-0 py-1 hover:text-neutral-950 hover:underline underline-offset-8 decoration-2 transition-colors cursor-pointer"
             >
               My Shipments
             </button>
@@ -96,10 +98,11 @@ export function Navbar({
             <button
               type="button"
               onClick={() => handleLink('dashboard')}
+              style={activeView === 'dashboard' ? { color: primaryColor } : undefined}
               className={`whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer ${
                 activeView === 'dashboard'
-                  ? 'text-[#D40511] font-semibold underline underline-offset-8 decoration-2 decoration-[#D40511]'
-                  : 'hover:text-[#D40511] hover:underline underline-offset-8 decoration-2 decoration-[#D40511]'
+                  ? 'font-semibold underline underline-offset-8 decoration-2'
+                  : 'hover:text-neutral-950 hover:underline underline-offset-8 decoration-2'
               }`}
             >
               Control Tower
@@ -126,13 +129,14 @@ export function Navbar({
             <button
               type="button"
               onClick={signInWithGoogle}
-              className="hidden md:inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#D40511] hover:bg-[#B0040E] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              style={{ backgroundColor: primaryColor }}
+              className="hidden md:inline-flex items-center px-4 py-2 text-xs font-semibold text-white hover:opacity-90 rounded-md transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
             >
               Sign In
             </button>
           )}
 
-          {/* Mobile Drawer Trigger (>=44px touch target) */}
+          {/* Mobile Drawer Trigger */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -198,7 +202,8 @@ export function Navbar({
             <button
               type="button"
               onClick={() => handleLink('dashboard')}
-              className="w-full text-left px-3 py-3 text-sm font-semibold text-[#D40511] hover:bg-neutral-50 rounded-md min-h-[44px]"
+              style={{ color: primaryColor }}
+              className="w-full text-left px-3 py-3 text-sm font-semibold hover:bg-neutral-50 rounded-md min-h-[44px]"
             >
               Admin Control Tower
             </button>
@@ -225,7 +230,8 @@ export function Navbar({
                   setMobileMenuOpen(false);
                   signInWithGoogle();
                 }}
-                className="w-full py-3 text-sm font-semibold text-white bg-[#D40511] rounded-md min-h-[44px]"
+                style={{ backgroundColor: primaryColor }}
+                className="w-full py-3 text-sm font-semibold text-white rounded-md min-h-[44px]"
               >
                 Sign In with Google
               </button>

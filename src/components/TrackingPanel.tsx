@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   MapPin,
   Package,
   Plane,
+  Printer,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
+import { useFirebase } from '../contexts/FirebaseContext';
 import { db } from '../lib/firebase';
 import { formatFirestoreTimestamp } from '../lib/logisticsService';
 import {
+  formatServiceDisplayName,
   Shipment,
   ShipmentMilestone,
   SHIPMENT_STATUS_META,
@@ -24,10 +29,15 @@ interface TrackingPanelProps {
 }
 
 export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
+  const { siteConfig } = useFirebase();
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [milestones, setMilestones] = useState<ShipmentMilestone[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const primaryColor = siteConfig.primaryColor || '#D40511';
+  const accentColor = siteConfig.accentColor || '#FFCC00';
 
   useEffect(() => {
     setLoading(true);
@@ -84,6 +94,16 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
     };
   }, [waybill]);
 
+  const handleCopyWaybill = async (wb: string) => {
+    try {
+      await navigator.clipboard.writeText(wb);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   if (loading) {
     return (
       <div className="bg-white border border-neutral-200 rounded-lg p-6 sm:p-8 space-y-4">
@@ -115,7 +135,7 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
               No active shipment record found
             </h3>
             <p className="text-sm text-neutral-600 max-w-xl">
-              Verify the DHL waybill identifier or sign in as an Administrator in the Control Tower to initialize global sample tracking data and manage shipments.
+              Please double-check your {siteConfig.companyName} waybill identifier or contact support at {siteConfig.supportEmail}.
             </p>
           </div>
           <button
@@ -133,6 +153,7 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
 
   const meta = SHIPMENT_STATUS_META[shipment.status];
   const currentStep = meta.step;
+  const displayService = formatServiceDisplayName(shipment.serviceType, siteConfig.companyName);
 
   return (
     <div className="bg-white border border-neutral-200 rounded-lg overflow-hidden">
@@ -143,8 +164,17 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
             <span className="font-mono font-semibold text-neutral-900 tabular-nums">
               {shipment.waybill}
             </span>
+            <button
+              type="button"
+              onClick={() => handleCopyWaybill(shipment.waybill)}
+              className="no-print inline-flex items-center gap-1 text-[11px] font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
+              title="Copy waybill number"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
+            </button>
             <span aria-hidden="true">·</span>
-            <span>{shipment.serviceType}</span>
+            <span>{displayService}</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">
               {shipment.weightKg} kg / {shipment.pieces} pcs
@@ -155,8 +185,8 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
           </h3>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="text-left sm:text-right">
+        <div className="flex items-center gap-3">
+          <div className="text-left sm:text-right mr-2">
             <p className="text-xs text-neutral-500">Estimated Delivery</p>
             <p className="text-sm font-semibold text-neutral-900 tabular-nums">
               {shipment.estimatedDelivery}
@@ -164,8 +194,16 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
           </div>
           <button
             type="button"
+            onClick={() => window.print()}
+            className="no-print inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-800 rounded-md cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Print</span>
+          </button>
+          <button
+            type="button"
             onClick={onClose}
-            className="p-2 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/60 rounded-md transition-colors"
+            className="no-print p-2 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/60 rounded-md transition-colors"
             aria-label="Close tracking details"
           >
             <X className="w-5 h-5" />
@@ -186,7 +224,7 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
           <div>
             <p className="text-xs text-neutral-500 mb-1">Current Facility Scan</p>
             <p className="text-sm font-semibold text-neutral-900 flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-[#D40511] shrink-0" />
+              <MapPin className="w-4 h-4 shrink-0" style={{ color: primaryColor }} />
               <span>{shipment.currentLocation}</span>
             </p>
             <p className="text-xs text-neutral-500 mt-0.5 capitalize">
@@ -209,23 +247,24 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
               const stageMeta = SHIPMENT_STATUS_META[stage];
               const isCompleted = currentStep >= idx + 1;
               const isCurrent = shipment.status === stage;
+              const barColor =
+                shipment.status === 'exception'
+                  ? '#FECACA'
+                  : isCurrent
+                  ? primaryColor
+                  : isCompleted
+                  ? accentColor
+                  : '#E5E5E5';
               return (
                 <div key={stage} className="space-y-1.5">
                   <div
-                    className={`h-1.5 rounded-full transition-colors ${
-                      shipment.status === 'exception'
-                        ? 'bg-red-200'
-                        : isCurrent
-                        ? 'bg-[#D40511]'
-                        : isCompleted
-                        ? 'bg-[#FFCC00]'
-                        : 'bg-neutral-200'
-                    }`}
+                    className="h-1.5 rounded-full transition-colors"
+                    style={{ backgroundColor: barColor }}
                   />
                   <p
                     className={`text-[11px] leading-tight ${
                       isCurrent
-                        ? 'font-bold text-[#D40511]'
+                        ? 'font-bold text-neutral-950'
                         : isCompleted
                         ? 'font-medium text-neutral-800'
                         : 'text-neutral-400'
@@ -270,7 +309,7 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
                         {ms.status === 'delivered' ? (
                           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                         ) : ms.status === 'in_transit' ? (
-                          <Plane className="w-4 h-4 text-[#D40511]" />
+                          <Plane className="w-4 h-4" style={{ color: primaryColor }} />
                         ) : ms.status === 'customs_clearance' ? (
                           <ShieldCheck className="w-4 h-4 text-amber-600" />
                         ) : (

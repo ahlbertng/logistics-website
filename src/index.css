@@ -9,6 +9,11 @@
   --color-dhl-red-dark: #B0040E;
 }
 
+:root {
+  --brand-primary: #D40511;
+  --brand-accent: #FFCC00;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
@@ -31,6 +36,12 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+    }
+  }
+
+  @media print {
+    header, footer, .no-print {
+      display: none !important;
     }
   }
 }

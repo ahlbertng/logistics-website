@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Calculator, CheckCircle2, PackagePlus, X } from 'lucide-react';
+import { AlertTriangle, Calculator, CheckCircle2, PackagePlus, X } from 'lucide-react';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { createShipmentRecord } from '../lib/logisticsService';
 import { GLOBAL_HUBS, ShipmentServiceType } from '../types/logistics';
@@ -15,35 +15,42 @@ export function QuoteModal({ open, onClose, onProceedToShip }: QuoteModalProps) 
   const [originHub, setOriginHub] = useState<string>('CVG-US-01');
   const [destHub, setDestHub] = useState<string>('LEJ-DE-02');
   const [weightKg, setWeightKg] = useState<number>(12);
-  const [serviceType, setServiceType] = useState<ShipmentServiceType>('DHL Express Worldwide');
+  const [serviceType, setServiceType] = useState<ShipmentServiceType>('Express Worldwide');
 
   if (!open) return null;
 
+  const primaryColor = siteConfig.primaryColor || '#D40511';
+  const accentColor = siteConfig.accentColor || '#FFCC00';
+  const brand = siteConfig.companyName || 'DHL';
+
   const ratePerKg =
-    serviceType === 'DHL Express Worldwide'
+    serviceType.includes('Express')
       ? siteConfig.expressRatePerKg
-      : serviceType === 'DHL Global Forwarding'
+      : serviceType.includes('Forwarding')
       ? siteConfig.forwardingRatePerKg
       : siteConfig.groundRatePerKg;
 
-  const baseHandling = serviceType === 'DHL Express Worldwide' ? 24 : 45;
+  const baseHandling = serviceType.includes('Express') ? 24 : 45;
   const internationalMultiplier = originHub.slice(4, 6) === destHub.slice(4, 6) ? 1.0 : 1.35;
   const estimatedUsd = (baseHandling + Math.max(0.5, weightKg) * ratePerKg) * internationalMultiplier;
   const transitDays =
-    serviceType === 'DHL Express Worldwide'
+    serviceType.includes('Express')
       ? '1–2 Business Days'
-      : serviceType === 'DHL Global Forwarding'
+      : serviceType.includes('Forwarding')
       ? '3–5 Business Days'
       : '4–7 Business Days';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white border border-neutral-200 rounded-xl max-w-lg w-full overflow-hidden">
-        <div className="bg-[#FFCC00] px-6 py-4 flex items-center justify-between">
+        <div
+          className="px-6 py-4 flex items-center justify-between"
+          style={{ backgroundColor: accentColor }}
+        >
           <div className="flex items-center gap-2.5">
             <Calculator className="w-5 h-5 text-neutral-950" />
             <h3 className="text-base font-bold text-neutral-950">
-              DHL Instant Shipping Rate Calculator
+              {brand} Instant Shipping Rate Calculator
             </h3>
           </div>
           <button
@@ -102,10 +109,16 @@ export function QuoteModal({ open, onClose, onProceedToShip }: QuoteModalProps) 
                 onChange={(e) => setServiceType(e.target.value as ShipmentServiceType)}
                 className="w-full px-3 py-2.5 text-sm border border-neutral-300 rounded-md bg-white focus:outline-none focus:border-neutral-900"
               >
-                <option value="DHL Express Worldwide">DHL Express Worldwide</option>
-                <option value="DHL Global Forwarding">DHL Global Forwarding</option>
-                <option value="DHL Supply Chain Freight">DHL Supply Chain Freight</option>
-                <option value="DHL eCommerce">DHL eCommerce</option>
+                <option value="Express Worldwide">
+                  {brand} {siteConfig.expressLabel}
+                </option>
+                <option value="Global Forwarding">
+                  {brand} {siteConfig.forwardingLabel}
+                </option>
+                <option value="Supply Chain Freight">
+                  {brand} {siteConfig.supplyChainLabel}
+                </option>
+                <option value="eCommerce">{brand} eCommerce</option>
               </select>
             </div>
             <div>
@@ -134,7 +147,10 @@ export function QuoteModal({ open, onClose, onProceedToShip }: QuoteModalProps) 
             </div>
             <div className="text-right">
               <p className="text-xs text-neutral-500">Estimated Total</p>
-              <p className="text-2xl font-bold text-[#D40511] font-mono tabular-nums">
+              <p
+                className="text-2xl font-bold font-mono tabular-nums"
+                style={{ color: primaryColor }}
+              >
                 ${estimatedUsd.toFixed(2)}
               </p>
             </div>
@@ -154,7 +170,8 @@ export function QuoteModal({ open, onClose, onProceedToShip }: QuoteModalProps) 
                 onClose();
                 onProceedToShip(serviceType, weightKg, destHub);
               }}
-              className="px-5 py-2.5 text-sm font-semibold text-white bg-[#D40511] hover:bg-[#B0040E] rounded-md transition-colors"
+              style={{ backgroundColor: primaryColor }}
+              className="px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 rounded-md transition-opacity"
             >
               Book This Shipment
             </button>
@@ -177,12 +194,12 @@ interface ShipModalProps {
 export function ShipModal({
   open,
   onClose,
-  defaultService = 'DHL Express Worldwide',
+  defaultService = 'Express Worldwide',
   defaultWeight = 5,
   defaultDestHub = 'LEJ-DE-02',
   onCreated,
 }: ShipModalProps) {
-  const { user, isStaff, signInWithGoogle } = useFirebase();
+  const { user, isStaff, isSuspended, siteConfig, signInWithGoogle } = useFirebase();
   const [serviceType, setServiceType] = useState<ShipmentServiceType>(defaultService);
   const [originHub, setOriginHub] = useState('CVG-US-01');
   const [destHub, setDestHub] = useState(defaultDestHub);
@@ -195,6 +212,10 @@ export function ShipModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdWaybill, setCreatedWaybill] = useState<string | null>(null);
+
+  const primaryColor = siteConfig.primaryColor || '#D40511';
+  const accentColor = siteConfig.accentColor || '#FFCC00';
+  const brand = siteConfig.companyName || 'DHL';
 
   useEffect(() => {
     if (open) {
@@ -214,15 +235,13 @@ export function ShipModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || isSuspended) return;
     setError(null);
     setSubmitting(true);
     try {
-      const eta =
-        serviceType === 'DHL Express Worldwide'
-          ? 'In 2 Business Days'
-          : 'In 5 Business Days';
+      const eta = serviceType.includes('Express') ? 'In 2 Business Days' : 'In 5 Business Days';
       const waybill = await createShipmentRecord({
+        waybillPrefix: siteConfig.waybillPrefix,
         serviceType,
         originCity: originMeta.city,
         originCountry: originMeta.country,
@@ -234,10 +253,10 @@ export function ShipModal({
         pieces,
         estimatedDelivery: eta,
         skuCode,
-        shipperName: shipperName || user.displayName || 'DHL Account Shipper',
-        shipperEmail: user.email || 'shipper@dhl.internal',
+        shipperName: shipperName || user.displayName || 'Account Shipper',
+        shipperEmail: user.email || 'shipper@logistics.internal',
         recipientName: recipientName || 'Destination Receiving',
-        recipientEmail: recipientEmail || 'receiving@dhl.internal',
+        recipientEmail: recipientEmail || 'receiving@logistics.internal',
         isStaffCreation: isStaff,
       });
       setCreatedWaybill(waybill);
@@ -252,11 +271,14 @@ export function ShipModal({
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white border border-neutral-200 rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="bg-[#FFCC00] px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+        <div
+          className="px-6 py-4 flex items-center justify-between sticky top-0 z-10"
+          style={{ backgroundColor: accentColor }}
+        >
           <div className="flex items-center gap-2.5">
             <PackagePlus className="w-5 h-5 text-neutral-950" />
             <h3 className="text-base font-bold text-neutral-950">
-              Create DHL Waybill &amp; Dispatch
+              Create {brand} Waybill &amp; Dispatch
             </h3>
           </div>
           <button
@@ -276,15 +298,26 @@ export function ShipModal({
           {!user ? (
             <div className="space-y-4 py-4">
               <p className="text-sm text-neutral-700 leading-relaxed">
-                Sign in with your Google account to generate an electronic DHL waybill, store isolated recipient contact records, and monitor live shipment milestones.
+                Sign in with your Google account to generate an electronic {brand} waybill, store isolated recipient contact records, and monitor live shipment milestones.
               </p>
               <button
                 type="button"
                 onClick={signInWithGoogle}
-                className="w-full py-3 bg-[#D40511] hover:bg-[#B0040E] text-white text-sm font-semibold rounded-md transition-colors"
+                style={{ backgroundColor: primaryColor }}
+                className="w-full py-3 hover:opacity-90 text-white text-sm font-semibold rounded-md transition-opacity"
               >
                 Sign In with Google to Ship
               </button>
+            </div>
+          ) : isSuspended ? (
+            <div className="space-y-3 py-4">
+              <div className="flex items-center gap-2.5 text-[#D40511]">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h4 className="text-base font-bold">Account Suspended</h4>
+              </div>
+              <p className="text-sm text-neutral-600">
+                This account is currently suspended and cannot create new shipments. Contact support at {siteConfig.supportEmail}.
+              </p>
             </div>
           ) : createdWaybill ? (
             <div className="space-y-4 py-4">
@@ -295,7 +328,7 @@ export function ShipModal({
                 </h4>
               </div>
               <p className="text-sm text-neutral-600">
-                Your shipment has been registered in Firestore with an active public tracking timeline.
+                Your shipment has been registered with an active public tracking timeline.
               </p>
               <div className="flex justify-end gap-3">
                 <button
@@ -304,7 +337,8 @@ export function ShipModal({
                     setCreatedWaybill(null);
                     onClose();
                   }}
-                  className="px-5 py-2.5 bg-[#D40511] text-white text-sm font-semibold rounded-md"
+                  style={{ backgroundColor: primaryColor }}
+                  className="px-5 py-2.5 text-white text-sm font-semibold rounded-md"
                 >
                   Track Waybill Now
                 </button>
@@ -320,17 +354,23 @@ export function ShipModal({
 
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                  DHL Service Division
+                  Service Division
                 </label>
                 <select
                   value={serviceType}
                   onChange={(e) => setServiceType(e.target.value as ShipmentServiceType)}
                   className="w-full px-3 py-2.5 text-sm border border-neutral-300 rounded-md bg-white"
                 >
-                  <option value="DHL Express Worldwide">DHL Express Worldwide</option>
-                  <option value="DHL Global Forwarding">DHL Global Forwarding</option>
-                  <option value="DHL Supply Chain Freight">DHL Supply Chain Freight</option>
-                  <option value="DHL eCommerce">DHL eCommerce</option>
+                  <option value="Express Worldwide">
+                    {brand} {siteConfig.expressLabel}
+                  </option>
+                  <option value="Global Forwarding">
+                    {brand} {siteConfig.forwardingLabel}
+                  </option>
+                  <option value="Supply Chain Freight">
+                    {brand} {siteConfig.supplyChainLabel}
+                  </option>
+                  <option value="eCommerce">{brand} eCommerce</option>
                 </select>
               </div>
 
@@ -466,7 +506,8 @@ export function ShipModal({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 text-sm font-semibold text-white bg-[#D40511] hover:bg-[#B0040E] disabled:opacity-60 rounded-md"
+                  style={{ backgroundColor: primaryColor }}
+                  className="px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60 rounded-md"
                 >
                   {submitting ? 'Generating Waybill...' : 'Confirm & Create Waybill'}
                 </button>

@@ -97,7 +97,7 @@ service cloud.firestore {
           'ownerId', 'visibility', 'createdAt', 'updatedAt'
         ])
         && data.waybill is string && data.waybill.size() >= 6 && data.waybill.size() <= 32 && data.waybill.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.serviceType in ['DHL Express Worldwide', 'DHL Global Forwarding', 'DHL Supply Chain Freight', 'DHL eCommerce']
+        && data.serviceType in ['DHL Express Worldwide', 'DHL Global Forwarding', 'DHL Supply Chain Freight', 'DHL eCommerce', 'Express Worldwide', 'Global Forwarding', 'Supply Chain Freight', 'eCommerce']
         && data.originCity is string && data.originCity.size() >= 1 && data.originCity.size() <= 80
         && data.originCountry is string && data.originCountry.size() >= 2 && data.originCountry.size() <= 60
         && data.originHub is string && data.originHub.size() >= 2 && data.originHub.size() <= 24
@@ -186,15 +186,34 @@ service cloud.firestore {
 
     function isValidSiteConfig(data) {
       return data.keys().hasAll([
-          'heroHeadline', 'heroSubheadline', 'announcementBanner',
+          'companyName', 'companyTagline', 'regionLabel', 'waybillPrefix',
+          'primaryColor', 'accentColor', 'supportEmail', 'supportPhone',
+          'footerCopyright', 'expressLabel', 'forwardingLabel', 'supplyChainLabel',
+          'sustainabilityLabel', 'heroHeadline', 'heroSubheadline', 'announcementBanner',
           'expressRatePerKg', 'forwardingRatePerKg', 'groundRatePerKg',
           'onTimeSlaPercent', 'updatedBy', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'heroHeadline', 'heroSubheadline', 'announcementBanner',
+          'companyName', 'companyTagline', 'regionLabel', 'waybillPrefix',
+          'primaryColor', 'accentColor', 'supportEmail', 'supportPhone',
+          'footerCopyright', 'expressLabel', 'forwardingLabel', 'supplyChainLabel',
+          'sustainabilityLabel', 'heroHeadline', 'heroSubheadline', 'announcementBanner',
           'expressRatePerKg', 'forwardingRatePerKg', 'groundRatePerKg',
           'onTimeSlaPercent', 'updatedBy', 'updatedAt'
         ])
+        && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 60
+        && data.companyTagline is string && data.companyTagline.size() >= 2 && data.companyTagline.size() <= 120
+        && data.regionLabel is string && data.regionLabel.size() >= 2 && data.regionLabel.size() <= 80
+        && data.waybillPrefix is string && data.waybillPrefix.size() >= 2 && data.waybillPrefix.size() <= 10 && data.waybillPrefix.matches('^[A-Z0-9]+$')
+        && data.primaryColor is string && data.primaryColor.size() == 7 && data.primaryColor.matches('^#[0-9A-Fa-f]{6}$')
+        && data.accentColor is string && data.accentColor.size() == 7 && data.accentColor.matches('^#[0-9A-Fa-f]{6}$')
+        && data.supportEmail is string && data.supportEmail.size() >= 3 && data.supportEmail.size() <= 254
+        && data.supportPhone is string && data.supportPhone.size() >= 3 && data.supportPhone.size() <= 32
+        && data.footerCopyright is string && data.footerCopyright.size() >= 2 && data.footerCopyright.size() <= 120
+        && data.expressLabel is string && data.expressLabel.size() >= 2 && data.expressLabel.size() <= 60
+        && data.forwardingLabel is string && data.forwardingLabel.size() >= 2 && data.forwardingLabel.size() <= 60
+        && data.supplyChainLabel is string && data.supplyChainLabel.size() >= 2 && data.supplyChainLabel.size() <= 60
+        && data.sustainabilityLabel is string && data.sustainabilityLabel.size() >= 2 && data.sustainabilityLabel.size() <= 60
         && data.heroHeadline is string && data.heroHeadline.size() >= 5 && data.heroHeadline.size() <= 160
         && data.heroSubheadline is string && data.heroSubheadline.size() >= 5 && data.heroSubheadline.size() <= 280
         && data.announcementBanner is string && data.announcementBanner.size() <= 200
@@ -431,7 +450,10 @@ service cloud.firestore {
         && incoming().updatedBy == request.auth.uid
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'heroHeadline', 'heroSubheadline', 'announcementBanner',
+          'companyName', 'companyTagline', 'regionLabel', 'waybillPrefix',
+          'primaryColor', 'accentColor', 'supportEmail', 'supportPhone',
+          'footerCopyright', 'expressLabel', 'forwardingLabel', 'supplyChainLabel',
+          'sustainabilityLabel', 'heroHeadline', 'heroSubheadline', 'announcementBanner',
           'expressRatePerKg', 'forwardingRatePerKg', 'groundRatePerKg',
           'onTimeSlaPercent', 'updatedBy', 'updatedAt'
         ]);

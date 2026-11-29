@@ -17,15 +17,17 @@ import {
   GLOBAL_HUBS,
   InventoryItem,
   InventoryStatus,
+  SiteConfig,
 } from '../../types/logistics';
 
 interface InventoryManagerProps {
   items: InventoryItem[];
+  siteConfig: SiteConfig;
   isStaff: boolean;
   isAdmin: boolean;
 }
 
-export function InventoryManager({ items, isStaff, isAdmin }: InventoryManagerProps) {
+export function InventoryManager({ items, siteConfig, isStaff, isAdmin }: InventoryManagerProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<InventoryStatus | 'all'>('all');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -88,7 +90,12 @@ export function InventoryManager({ items, isStaff, isAdmin }: InventoryManagerPr
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `dhl-inventory-snapshot-${new Date().toISOString().slice(0, 10)}.csv`;
+    const brandSlug =
+      (siteConfig.companyName || 'logistics')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'logistics';
+    link.download = `${brandSlug}-inventory-snapshot-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -172,7 +179,8 @@ export function InventoryManager({ items, isStaff, isAdmin }: InventoryManagerPr
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#D40511] hover:bg-[#B0040E] text-white text-xs font-semibold rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+              style={{ backgroundColor: siteConfig.primaryColor }}
+              className="inline-flex items-center gap-2 px-4 py-2 text-white text-xs font-semibold rounded-md hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add Inventory SKU</span>
@@ -215,7 +223,7 @@ export function InventoryManager({ items, isStaff, isAdmin }: InventoryManagerPr
                       ? 'text-emerald-700'
                       : item.status === 'low_stock'
                       ? 'text-amber-700'
-                      : 'text-[#D40511]';
+                      : 'text-red-700';
                   const stateLabel =
                     item.status === 'optimal'
                       ? 'Optimal'
@@ -282,7 +290,7 @@ export function InventoryManager({ items, isStaff, isAdmin }: InventoryManagerPr
                               <button
                                 type="button"
                                 onClick={() => deleteInventoryItem(item.sku)}
-                                className="p-1 text-neutral-400 hover:text-[#D40511] rounded cursor-pointer"
+                                className="p-1 text-neutral-400 hover:text-red-600 rounded cursor-pointer"
                                 aria-label={`Delete ${item.sku}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -304,7 +312,10 @@ export function InventoryManager({ items, isStaff, isAdmin }: InventoryManagerPr
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white border border-neutral-200 rounded-xl max-w-lg w-full overflow-hidden">
-            <div className="bg-[#FFCC00] px-6 py-4 flex items-center justify-between">
+            <div
+              className="px-6 py-4 flex items-center justify-between"
+              style={{ backgroundColor: siteConfig.accentColor }}
+            >
               <h3 className="text-base font-bold text-neutral-950">Add Supply Chain SKU</h3>
               <button
                 type="button"
@@ -455,7 +466,8 @@ export function InventoryManager({ items, isStaff, isAdmin }: InventoryManagerPr
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 text-xs font-semibold text-white bg-[#D40511] hover:bg-[#B0040E] disabled:opacity-60 rounded-md"
+                  style={{ backgroundColor: siteConfig.primaryColor }}
+                  className="px-5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 rounded-md cursor-pointer"
                 >
                   {saving ? 'Saving...' : 'Save SKU'}
                 </button>
