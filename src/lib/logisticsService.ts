@@ -18,6 +18,7 @@ import {
   computeInventoryStatus,
   CustomsStatus,
   DEFAULT_SITE_CONFIG,
+  EMAIL_REGEX,
   FIELD_LIMITS,
   InventoryItem,
   sanitizeId,
@@ -26,6 +27,7 @@ import {
   Shipment,
   ShipmentContact,
   ShipmentMilestone,
+  ShipmentNotification,
   ShipmentServiceType,
   ShipmentStatus,
   SiteConfig,
@@ -145,6 +147,66 @@ export async function getShipmentContact(waybill: string): Promise<ShipmentConta
     return snap.exists() ? (snap.data() as ShipmentContact) : null;
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, `shipments/${cleanId}/private/contacts`);
+  }
+}
+
+export async function subscribeShipmentEmailUpdates(params: {
+  waybill: string;
+  email: string;
+  currentStatus: ShipmentStatus;
+}): Promise<string> {
+  const waybill = sanitizeId(params.waybill.toUpperCase(), FIELD_LIMITS.waybillMax);
+  if (!waybill || waybill.length < FIELD_LIMITS.waybillMin) {
+    throw new Error('Invalid waybill identifier.');
+  }
+
+  const cleanEmail = sanitizeStr(params.email.toLowerCase(), FIELD_LIMITS.emailMax);
+  if (cleanEmail.length < 5 || !EMAIL_REGEX.test(cleanEmail)) {
+    throw new Error('Please enter a valid email address.');
+  }
+
+  const currentUser = auth.currentUser;
+  const subscriberUid =
+    currentUser && currentUser.emailVerified ? currentUser.uid : 'guest';
+  const notificationId = `ntf_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
+  const path = `shipments/${waybill}/notifications/${notificationId}`;
+
+  const payload: Omit<ShipmentNotification, 'id'> = {
+    shipmentId: waybill,
+    email: cleanEmail,
+    subscriberUid,
+    notifyOnStatusChange: true,
+    active: true,
+    lastNotifiedStatus: params.currentStatus,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'shipments', waybill, 'notifications', notificationId), payload);
+    return notificationId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function getShipmentNotifications(waybill: string): Promise<ShipmentNotification[]> {
+  const cleanId = sanitizeId(waybill.toUpperCase(), FIELD_LIMITS.waybillMax);
+  const path = `shipments/${cleanId}/notifications`;
+  try {
+    const snap = await getDocs(collection(db, 'shipments', cleanId, 'notifications'));
+    return snap.docs
+      .map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<ShipmentNotification, 'id'>),
+      }))
+      .sort((a, b) => {
+        const tA = (a.createdAt as { seconds?: number })?.seconds ?? 0;
+        const tB = (b.createdAt as { seconds?: number })?.seconds ?? 0;
+        return tB - tA;
+      });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
   }
 }
 

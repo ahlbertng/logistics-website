@@ -12,6 +12,7 @@ import {
   deleteShipmentRecord,
   formatFirestoreTimestamp,
   getShipmentContact,
+  getShipmentNotifications,
   pushShipmentTrackingUpdate,
 } from '../../lib/logisticsService';
 import {
@@ -20,6 +21,7 @@ import {
   GLOBAL_HUBS,
   Shipment,
   ShipmentContact,
+  ShipmentNotification,
   ShipmentStatus,
   SHIPMENT_STATUS_META,
   SiteConfig,
@@ -47,6 +49,7 @@ export function ShipmentsManager({
   const [statusFilter, setStatusFilter] = useState<ShipmentStatus | 'all'>('all');
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
   const [contactInfo, setContactInfo] = useState<ShipmentContact | null>(null);
+  const [subscribers, setSubscribers] = useState<ShipmentNotification[]>([]);
   const [loadingContact, setLoadingContact] = useState(false);
 
   // Tracking Update Form State
@@ -81,12 +84,15 @@ export function ShipmentsManager({
     setScanNote('');
     setFeedback(null);
     setContactInfo(null);
+    setSubscribers([]);
     setLoadingContact(true);
     try {
-      const contact = await getShipmentContact(s.waybill);
+      const [contact, notifList] = await Promise.all([
+        getShipmentContact(s.waybill).catch(() => null),
+        getShipmentNotifications(s.waybill).catch(() => []),
+      ]);
       setContactInfo(contact);
-    } catch {
-      setContactInfo(null);
+      setSubscribers(notifList);
     } finally {
       setLoadingContact(false);
     }
@@ -315,6 +321,16 @@ export function ShipmentsManager({
                   </div>
                 ) : (
                   <p className="text-neutral-500">No private contact manifest attached.</p>
+                )}
+                {!loadingContact && subscribers.length > 0 && (
+                  <div className="pt-2 mt-2 border-t border-neutral-200">
+                    <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1">
+                      Status Alert Subscribers ({subscribers.length})
+                    </p>
+                    <p className="text-neutral-700 break-words">
+                      {subscribers.map((sub) => sub.email).join(', ')}
+                    </p>
+                  </div>
                 )}
               </div>
 

@@ -99,4 +99,12 @@ export const dirtyDozenSecurityVectors = [
     payload: { title: 'Fake Notice', active: true },
     expected: 'PERMISSION_DENIED',
   },
+  {
+    name: '13. Cross-User Notification Email Scrape',
+    path: '/shipments/DHL-US-84920144/notifications',
+    operation: 'list',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: null,
+    expected: 'PERMISSION_DENIED',
+  },
 ];

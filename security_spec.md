@@ -3,8 +3,8 @@
 ## 1. Data Invariants
 1. **Identity Integrity**: A user document in `/users/{userId}` can only be created with `uid == request.auth.uid`, `role == 'customer'`, and `status == 'active'` unless performed by an admin.
 2. **Privilege Isolation**: Admin and Operator roles are verified exclusively via `/admins/{uid}`, `/operators/{uid}`, or the verified bootstrapped admin email (`albertogheneobruche@gmail.com`). Users cannot elevate their own role.
-3. **PII Isolation**: User emails and shipment shipper/recipient contact details (`/shipments/{id}/private/contacts`) are strictly restricted to the document owner or verified logistics staff/admins.
-4. **Master Gate Sync**: Shipment milestones (`/shipments/{shipmentId}/milestones/{milestoneId}`) cannot exist without a valid parent `/shipments/{shipmentId}` document (`exists(...)`).
+3. **PII Isolation**: User emails, shipment shipper/recipient contact details (`/shipments/{id}/private/contacts`), and tracking alert emails (`/shipments/{id}/notifications/{notificationId}`) are strictly restricted on reads to the authorized owner or verified logistics staff/admins.
+4. **Master Gate Sync**: Shipment milestones (`/shipments/{shipmentId}/milestones/{milestoneId}`) and email alert subscriptions (`/shipments/{shipmentId}/notifications/{notificationId}`) cannot exist without a valid parent `/shipments/{shipmentId}` document (`exists(...)`).
 5. **Terminal State Locking**: Once a shipment reaches `status == 'delivered'`, non-admin users cannot mutate the shipment status or milestones.
 6. **Temporal Integrity**: `createdAt` and `updatedAt` timestamps must match `request.time`. `createdAt` and `ownerId` are immutable after creation.
 

@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  Bell,
   Check,
   CheckCircle2,
   Clock,
   Copy,
+  Mail,
   MapPin,
   Package,
   Plane,
@@ -14,8 +16,12 @@ import {
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { db } from '../lib/firebase';
-import { formatFirestoreTimestamp } from '../lib/logisticsService';
 import {
+  formatFirestoreTimestamp,
+  subscribeShipmentEmailUpdates,
+} from '../lib/logisticsService';
+import {
+  EMAIL_REGEX,
   formatServiceDisplayName,
   Shipment,
   ShipmentMilestone,
@@ -29,19 +35,33 @@ interface TrackingPanelProps {
 }
 
 export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
-  const { siteConfig } = useFirebase();
+  const { user, siteConfig } = useFirebase();
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [milestones, setMilestones] = useState<ShipmentMilestone[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Email notification subscription state
+  const [notifyEmail, setNotifyEmail] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
+  const [subscribedEmail, setSubscribedEmail] = useState<string | null>(null);
+  const [subscribeError, setSubscribeError] = useState<string | null>(null);
+
   const primaryColor = siteConfig.primaryColor || '#D40511';
   const accentColor = siteConfig.accentColor || '#FFCC00';
 
   useEffect(() => {
+    if (user?.email) {
+      setNotifyEmail((prev) => prev || user.email || '');
+    }
+  }, [user?.email]);
+
+  useEffect(() => {
     setLoading(true);
     setNotFound(false);
+    setSubscribedEmail(null);
+    setSubscribeError(null);
 
     const cleanId = waybill.trim().toUpperCase();
     const unsubShipment = onSnapshot(
@@ -101,6 +121,34 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // ignore clipboard errors
+    }
+  };
+
+  const handleSubscribeEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shipment) return;
+    setSubscribeError(null);
+
+    const trimmed = notifyEmail.trim().toLowerCase();
+    if (!EMAIL_REGEX.test(trimmed)) {
+      setSubscribeError('Please enter a valid email address.');
+      return;
+    }
+
+    setSubscribing(true);
+    try {
+      await subscribeShipmentEmailUpdates({
+        waybill: shipment.waybill,
+        email: trimmed,
+        currentStatus: shipment.status,
+      });
+      setSubscribedEmail(trimmed);
+    } catch (err) {
+      setSubscribeError(
+        err instanceof Error ? err.message : 'Unable to save email alert subscription.'
+      );
+    } finally {
+      setSubscribing(false);
     }
   };
 
@@ -276,6 +324,85 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
               );
             })}
           </div>
+        </div>
+
+        {/* Get Updates By Email Form */}
+        <div className="no-print bg-neutral-50 border border-neutral-200 rounded-lg p-4 sm:p-5">
+          {subscribedEmail ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="text-sm font-bold text-neutral-900">
+                    Email alerts enabled for {shipment.waybill}
+                  </p>
+                  <p className="text-xs text-neutral-600">
+                    Status changes will be sent to{' '}
+                    <span className="font-semibold text-neutral-900">{subscribedEmail}</span>.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSubscribedEmail(null);
+                  setNotifyEmail('');
+                }}
+                className="self-start sm:self-auto text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 cursor-pointer"
+              >
+                Add another email
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div
+                  className="w-9 h-9 rounded-md flex items-center justify-center text-neutral-950 shrink-0"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  <Bell className="w-4 h-4" />
+                </div>
+                <div className="space-y-0.5">
+                  <h4 className="text-sm font-bold text-neutral-900">
+                    Get updates by email
+                  </h4>
+                  <p className="text-xs text-neutral-600">
+                    Save your email to receive notifications whenever this shipment changes status.
+                  </p>
+                </div>
+              </div>
+
+              <form
+                onSubmit={handleSubscribeEmail}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 lg:min-w-[380px]"
+              >
+                <div className="relative flex-1">
+                  <Mail className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="email"
+                    required
+                    value={notifyEmail}
+                    onChange={(e) => setNotifyEmail(e.target.value)}
+                    placeholder="you@company.com"
+                    aria-label="Email address for shipment updates"
+                    className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-neutral-300 rounded-md focus:outline-none focus:border-neutral-900 min-h-[40px]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={subscribing}
+                  style={{ backgroundColor: primaryColor }}
+                  className="px-4 py-2 text-xs font-bold text-white rounded-md hover:opacity-90 transition-opacity disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
+                >
+                  {subscribing ? 'Saving...' : 'Notify Me'}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {subscribeError && (
+            <p className="mt-2.5 text-xs text-red-700 font-medium">{subscribeError}</p>
+          )}
         </div>
 
         {/* Chronological Real-Time Scan History */}

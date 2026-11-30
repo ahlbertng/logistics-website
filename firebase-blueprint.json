@@ -100,6 +100,22 @@
       },
       "required": ["shipmentId", "status", "location", "hubCode", "description", "operatorId", "isPublic", "createdAt"]
     },
+    "ShipmentNotification": {
+      "title": "Shipment Email Notification Subscription",
+      "description": "Email alert subscription tied to a shipment waybill for status-change notifications.",
+      "type": "object",
+      "properties": {
+        "shipmentId": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "subscriberUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "notifyOnStatusChange": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "lastNotifiedStatus": { "type": "string", "enum": ["label_created", "picked_up", "hub_sorted", "customs_clearance", "in_transit", "out_for_delivery", "delivered", "exception"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shipmentId", "email", "subscriberUid", "notifyOnStatusChange", "active", "lastNotifiedStatus", "createdAt", "updatedAt"]
+    },
     "InventoryItem": {
       "title": "Inventory Item",
       "description": "Supply chain warehouse inventory SKU item.",
@@ -201,6 +217,10 @@
     "/shipments/{shipmentId}/milestones/{milestoneId}": {
       "schema": { "$ref": "#/entities/ShipmentMilestone" },
       "description": "Real-time scan milestones belonging to a parent shipment."
+    },
+    "/shipments/{shipmentId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/ShipmentNotification" },
+      "description": "Isolated email alert subscriptions for shipment status changes."
     },
     "/inventory/{itemId}": {
       "schema": { "$ref": "#/entities/InventoryItem" },

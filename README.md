@@ -1,80 +1,83 @@
-# Global Logistics & Supply Chain Portal (White-Label Ready)
+# Global Logistics & Supply Chain Portal
 
-A production-ready, mobile-and-desktop responsive logistics website inspired by **DHL United States**, paired with a private **Admin Control Tower** for managing global shipments, live package tracking updates, warehouse inventory, users, and **live white-label company branding**.
+A production-ready, mobile-and-desktop responsive logistics website inspired by **DHL United States**, paired with a private **Admin Control Tower** for managing global shipments, live package tracking updates, email status alert subscriptions, warehouse inventory, users, and **live white-label company branding**.
 
-You can run this website out-of-the-box or customize it to **any company name, brand colors, waybill prefix, support contact details, and service division names** directly from the Admin Control Tower—no code changes required.
+You can deploy it as-is or customize it to **any company name, brand colors, waybill prefix, support contact details, and service division names** directly from the Admin Control Tower—without editing any code.
 
 ---
 
-## What This Website Does
+## Table of Contents
 
-There are **two separate experiences** built into this application:
+1. [What This Website Includes](#what-this-website-includes)
+2. [Rebranding to Another Company Name & Details](#rebranding-to-another-company-name--details)
+3. [Prerequisites](#prerequisites)
+4. [Firebase Setup (Required Once)](#firebase-setup-required-once)
+5. [Running Locally for Development](#running-locally-for-development)
+6. [Deploying on a Private Server (VPS / Dedicated Linux)](#deploying-on-a-private-server-vps--dedicated-linux)
+7. [Quick Verification & Testing Guide](#quick-verification--testing-guide)
+8. [Useful Commands & Project Structure](#useful-commands--project-structure)
 
-### 1. Public Customer Website (`/`)
-What regular visitors and shipping customers see:
-- **Track Any Package in Real Time**: Enter a tracking number (waybill) in the hero search bar to view its current location, customs status, estimated delivery, step-by-step scan timeline, copy the waybill number, or print a clean shipment receipt.
-- **Instant Shipping Rate Calculator**: Choose an origin hub, destination hub, service type (*Express Worldwide*, *Global Forwarding*, or *Supply Chain Freight*), and package weight to see an instant price quote.
-- **Book a Shipment**: Sign in with Google to create a new shipment, automatically generate a waybill using your configured company prefix, and save sender/recipient details.
-- **My Shipments**: Signed-in customers can view and track the shipments they created without seeing anyone else's shipments or internal admin tools.
-- **Live Customs & Service Advisories**: Displays active regional alerts and shipping notices published by the admin.
+---
+
+## What This Website Includes
+
+### 1. Public Customer Storefront (`/`)
+- **Live Package Tracking**: Customers enter a tracking/waybill number to inspect current facility location, customs status, estimated delivery, a 7-stage visual progress bar, chronological scan history, copyable waybill ID, and a print-ready shipment receipt.
+- **Get Updates by Email**: Directly inside the tracking results view, customers or guests can submit their email address to subscribe to shipment status updates. Subscriptions are stored securely in Firestore under `/shipments/{waybill}/notifications`. *(Note: Connect a mail delivery trigger such as a Cloud Function or the Firebase Trigger Email extension to dispatch outbound emails automatically when a shipment status changes.)*
+- **Instant Shipping Rate Calculator**: Select origin hub, destination hub, service tier, and package weight to compute live freight/express tariffs.
+- **Book a Shipment & My Shipments**: Signed-in users can dispatch new waybills (using your configured company prefix) and monitor their own booked shipments without seeing other customers' shipments or any internal admin tools.
+- **Global Customs & Operational Advisories**: Live regional service notices managed from the Admin Control Tower.
 
 ### 2. Private Admin Control Tower (`/admin`)
-Hidden from public visitors and **strictly locked to verified administrator accounts**:
-- **Global Workflow Overview**: Live summary counts of active shipments, packages in transit, customs holds/exceptions, warehouse inventory totals, and hub activity across global gateways (`CVG`, `LAX`, `JFK`, `LEJ`, `LHR`, `SIN`, `HKG`, `NRT`).
-- **Live Tracking Updates**: Search any shipment, inspect private shipper/recipient manifest contacts, change its workflow stage (*Picked Up*, *Hub Sorted*, *Customs Clearance*, *In Transit*, *Out for Delivery*, *Delivered*, *Exception*), update its location and ETA, and publish a new scan milestone immediately.
-- **Warehouse Inventory Tracking**: View stock on hand, reserved quantities, available units, and low-stock alerts across hubs; adjust stock (`+10` / `-10`), add new SKUs, and export inventory as a branded CSV spreadsheet.
-- **User Management**: View registered users, assign roles (`Admin`, `Operator`, `Customer`), assign warehouse hubs, and activate or suspend accounts.
-- **Website & Brand Controls**: Rebrand the entire website (company name, tagline, region label, waybill prefix, primary/accent hex colors, support email/phone, footer copyright, service division names) and update homepage copy, shipping rates (`$/kg`), SLA target, and advisories in real time.
+Hidden from public navigation and **restricted strictly to verified administrator accounts**:
+- **Global Overview**: Live KPI counters for active shipments, packages in transit, customs holds/exceptions, warehouse stock totals, workflow stage pipeline, and gateway matrix (`CVG`, `LAX`, `JFK`, `LEJ`, `LHR`, `SIN`, `HKG`, `NRT`).
+- **Shipments & Tracking**: Search waybills, filter by status, view private shipper/recipient manifest contacts and email alert subscribers, push real-time tracking scan milestones, and delete test records.
+- **Warehouse Inventory**: Monitor stock on hand, reserved units, and reorder alerts across global hubs; restock/dispatch (`+10` / `-10`), add new SKUs, and export branded CSV snapshots.
+- **User Management**: Assign roles (`Admin`, `Operator`, `Customer`), assign hub codes, and activate or suspend accounts.
+- **Website & Brand Controls**: Live white-label customization of company identity, colors, contacts, division names, homepage copy, rate tariffs (`$/kg`), SLA target, and advisories.
 
 ---
 
-## How to Change the Website to a Different Company Name & Details
+## Rebranding to Another Company Name & Details
 
-You can rebrand the website in **two ways**:
-
-### Option A: Live From the Admin Control Tower (Easiest — Zero Code Changes)
+### Option A: Live White-Label Rebranding (Recommended — No Code Required)
 1. Sign in at `/admin` with your administrator Google account.
 2. Open **Website & Brand Controls**.
-3. Under **Company Identity & Brand Theme**, update:
-   - **Company Name** (updates the header logo, page title, tracking labels, modals, CSV exports, and footer)
-   - **Waybill Tracking Prefix** (e.g., change `DHL` to `APEX` so new shipments generate `APEX-US-12345678`)
-   - **Company Tagline** & **Region / Portal Label**
-   - **Primary & Accent Brand Colors** (color pickers + hex codes for buttons, logo, and header bar)
-4. Under **Support Contact & Footer Details**, update your **Support Email**, **Support Phone**, and **Footer Copyright Notice**.
-5. Under **Service Division Names**, rename the 4 core divisions (*Express*, *Forwarding*, *Supply Chain*, *Sustainability*).
-6. Click **Publish Brand & Storefront Settings**. Changes go live across all browsers immediately.
+3. Under **Company Identity & Brand Theme**, customize:
+   - **Company Name** (updates logo badge, browser `<title>`, tracking labels, modals, CSV filenames, and footer)
+   - **Waybill Tracking Prefix** (e.g., `APEX` generates `APEX-US-12345678`)
+   - **Company Tagline** and **Region / Portal Label**
+   - **Primary & Accent Brand Colors** (hex color pickers for buttons, highlights, and header bars)
+4. Under **Support Contact & Footer Details**, update **Support Email**, **Support Phone**, and **Footer Copyright Notice**.
+5. Under **Service Division Names**, rename the four divisions (*Express*, *Forwarding*, *Supply Chain*, *Sustainability*).
+6. Click **Publish Brand & Storefront Settings** to push changes live immediately.
 
-### Option B: Change the Built-In Code Defaults (For Fresh Deployments)
-If you want a new company name to appear before the database has even loaded:
-1. **`src/types/logistics.ts`**: Edit `DEFAULT_SITE_CONFIG` (`companyName`, `companyTagline`, `regionLabel`, `waybillPrefix`, `primaryColor`, `accentColor`, `supportEmail`, `supportPhone`, `footerCopyright`, and division labels).
-2. **`index.html`**: Update `<title>`, `<meta name="description">`, `og:title`, and `og:description`.
-3. **`metadata.json`**: Update `"name"` and `"description"`.
-
----
-
-## Before You Start
-
-You need two things ready:
-1. **Node.js (version 20 or newer)** — Download from [nodejs.org](https://nodejs.org/). This installs `npm`.
-2. **A Firebase project** — Stores shipments, inventory, users, branding config, and handles Google Sign-In. *(If you downloaded this inside AI Studio, `firebase-applet-config.json` is already filled in.)*
+### Option B: Updating Built-In Code Defaults
+If you want your custom company name to appear on initial load before Firestore config is fetched:
+1. `src/types/logistics.ts` → Edit `DEFAULT_SITE_CONFIG`.
+2. `index.html` → Update `<title>`, `<meta name="description">`, `og:title`, and `og:description`.
+3. `metadata.json` → Update `"name"` and `"description"`.
 
 ---
 
-## Running Locally (Development)
+## Prerequisites
 
-### Step 1: Install Packages
-```bash
-npm install
-```
+- **Node.js 20 LTS or newer** (includes `npm`)
+- **A Firebase project** with Firestore Database and Google Authentication enabled
 
-### Step 2: Configure Firebase (Only Needed If Using Your Own Firebase Project)
-1. Go to the [Firebase Console](https://console.firebase.google.com/) and create or open a project.
-2. **Turn on Google Sign-In**:
-   - Open **Authentication → Sign-in method** and enable **Google**.
-   - Under **Authentication → Settings → Authorized domains**, add `localhost` (and your production domain later).
-3. **Create the Firestore Database**:
-   - Open **Firestore Database** and click **Create database**.
-4. **Update `firebase-applet-config.json`** in the project root with your Firebase web app config:
+---
+
+## Firebase Setup (Required Once)
+
+If you are deploying with your own Firebase project (or moving from AI Studio to your own project):
+
+1. Open the [Firebase Console](https://console.firebase.google.com/) and create/select a project.
+2. **Enable Google Sign-In**:
+   - Go to **Authentication → Sign-in method** and enable **Google**.
+   - Go to **Authentication → Settings → Authorized domains** and add `localhost` plus your production domain (e.g., `shipping.yourdomain.com`).
+3. **Create Firestore Database**:
+   - Go to **Firestore Database → Create database**.
+4. **Update `firebase-applet-config.json`** in the project root with your Firebase Web App credentials:
    ```json
    {
      "projectId": "your-project-id",
@@ -87,90 +90,141 @@ npm install
      "measurementId": ""
    }
    ```
-5. **Set Your Admin Email** in both files:
-   - `src/lib/firebase.ts`: update `BOOTSTRAPPED_ADMIN_EMAIL`
-   - `firestore.rules`: update the email inside `isBootstrappedAdmin()`
-6. **Deploy the Firestore Security Rules**:
+5. **Configure Your Bootstrapped Admin Email** in both files:
+   - `src/lib/firebase.ts` (`BOOTSTRAPPED_ADMIN_EMAIL`)
+   - `firestore.rules` (`isBootstrappedAdmin()`)
+6. **Deploy Firestore Security Rules**:
    ```bash
+   npx firebase-tools login
    npx firebase-tools deploy --only firestore:rules
    ```
 
-### Step 3: Start Development Server
+---
+
+## Running Locally for Development
+
 ```bash
+npm install
 npm run dev
 ```
-Open your browser:
+
 - **Public Storefront**: `http://localhost:3000`
 - **Admin Control Tower**: `http://localhost:3000/admin`
 
 ---
 
-## Production Build & Deployment
+## Deploying on a Private Server (VPS / Dedicated Linux)
 
-This project ships with a production Node.js/Express server (`server.ts`) that serves the optimized Vite bundle, adds HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), caches hashed static assets, exposes a `/api/health` endpoint, and handles SPA fallback routing so refreshing `/admin` works in production.
+This application includes a built-in production Express server (`server.ts` compiled to `dist/server.mjs`) that serves the optimized Vite frontend, adds HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), caches hashed assets, provides a `/api/health` endpoint, and serves SPA fallback routes so refreshing `/admin` always works.
 
-### 1. Build for Production
+### Step 1: Prepare Your Server
+Install **Node.js 20+**, **npm**, **PM2** (process manager), and **Nginx** (reverse proxy + HTTPS) on your Linux server (Ubuntu/Debian example):
+
 ```bash
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs nginx
+sudo npm install -g pm2
+```
+
+### Step 2: Upload & Build the Project
+Copy or clone the repository onto your server (for example, `/var/www/logistics-portal`), then install dependencies and build the production bundle:
+
+```bash
+cd /var/www/logistics-portal
+npm ci
 npm run build
 ```
-This compiles:
-- Static frontend bundle → `dist/`
-- Node.js Express production server → `dist/server.mjs`
 
-### 2. Start the Production Server
+Verify the build created `dist/index.html` and `dist/server.mjs`.
+
+> **Note:** Make sure `firebase-applet-config.json` is present on the server before running `npm run build` so Vite bundles your Firebase project configuration into the client assets.
+
+### Step 3: Run the App in the Background with PM2
+Start the production Node.js server on port `3000` (or choose another port with `PORT=3000`):
+
 ```bash
-npm start
+PORT=3000 pm2 start dist/server.mjs --name logistics-portal
+pm2 save
+pm2 startup
 ```
-By default, the server listens on port `3000` (or `process.env.PORT` if set by your hosting provider such as Cloud Run, Railway, Render, or Docker).
-- Health check endpoint: `GET /api/health` → returns `{ "status": "ok", ... }`
 
-### 3. Production Security Checklist (Do Before Sharing Publicly)
-- **Authorized Domains**: Add your live domain (e.g., `logistics.yourcompany.com`) in **Firebase Console → Authentication → Settings → Authorized domains** so Google Sign-In works in production.
-- **Review `firestore.rules`**: Confirm `isBootstrappedAdmin()` contains your real administrator email, and verify all collection rules match your organization's security requirements before deploying broadly.
-- **Deploy Latest Rules**: Run `npx firebase-tools deploy --only firestore:rules` (or verify rules deployment) whenever `firestore.rules` changes.
+Verify it is healthy locally on the server:
+
+```bash
+curl http://127.0.0.1:3000/api/health
+```
+Expected response: `{"status":"ok","timestamp":"..."}`
+
+### Step 4: Configure Nginx Reverse Proxy & HTTPS (Recommended)
+Create an Nginx site configuration (e.g., `/etc/nginx/sites-available/logistics-portal`) pointing your domain to port `3000`:
+
+```nginx
+server {
+    listen 80;
+    server_name shipping.yourdomain.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Enable the site and enable free SSL/HTTPS with Certbot (HTTPS is strongly recommended and required by browsers/Google Sign-In for custom domains):
+
+```bash
+sudo ln -s /etc/nginx/sites-available/logistics-portal /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo apt-get install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d shipping.yourdomain.com
+```
+
+### Step 5: Final Firebase Production Checklist
+1. **Authorize Your Domain**: Add `shipping.yourdomain.com` (and/or your server domain) under **Firebase Console → Authentication → Settings → Authorized domains**, otherwise Google Sign-In popups will be blocked (`auth/unauthorized-domain`).
+2. **Review & Deploy Rules**: Review `firestore.rules` to verify access rules match your organization's requirements and run `npx firebase-tools deploy --only firestore:rules` if you made changes.
+3. **Optional Email Delivery Trigger**: Saved alert subscriptions live under `/shipments/{waybill}/notifications/{notificationId}`. To automatically send emails when a shipment updates, deploy a Cloud Function or configure the **Trigger Email from Firestore** Firebase Extension to watch `shipments/{waybill}` status updates and read active documents from its `notifications` subcollection.
 
 ---
 
-## How to Test Everything Right Away
+## Quick Verification & Testing Guide
 
-1. **Log in as the Admin first**:
-   - Visit `/admin` and click **Admin Sign In** using your configured admin Google account (`BOOTSTRAPPED_ADMIN_EMAIL`).
-   - On your first login, the app automatically seeds sample data if the database is empty:
-     - **4 Sample Tracking Numbers**: `DHL-US-84920144`, `DHL-DE-39104821`, `DHL-SG-77201945`, `DHL-JP-61840291`
-     - **5 Warehouse Inventory SKUs**: `SKU-MED-401`, `SKU-SEMI-902`, `SKU-AUTO-215`, `SKU-RFID-770`, `SKU-PHARMA-118`
-     - **3 Service Advisories** and default storefront/branding settings.
-2. **Try a Live Rebrand**:
-   - Inside `/admin`, open **Website & Brand Controls**, change the Company Name, Waybill Prefix, and Brand Colors, and click **Publish Brand & Storefront Settings**. Return to `/` to see the entire site update instantly.
-3. **Try a Live Tracking Update**:
-   - Inside `/admin`, open **Shipments & Tracking**, click **Update Tracking** on any waybill, add a scan note, and click **Publish Live Scan**. Then track that waybill on the public homepage.
-4. **Test Customer Access**:
-   - Sign in with any *other* Google account on `/`. Regular customers only see **My Shipments** and cannot access `/admin`.
+1. **Initial Admin Login & Auto-Seeding**:
+   - Open `https://your-domain.com/admin` and click **Admin Sign In** with the configured `BOOTSTRAPPED_ADMIN_EMAIL`.
+   - On first admin sign-in, if `siteConfig/global` does not yet exist, sample shipments, warehouse SKUs, advisories, and default brand settings are seeded automatically.
+2. **Test Tracking & Email Alerts**:
+   - Search a seeded waybill (or create a new shipment after signing in) on `/`, view the live tracking timeline, and submit an email in **Get updates by email**.
+   - Open `/admin` → **Shipments & Tracking** → **Update Tracking** on that waybill to view subscriber emails and publish a real-time scan update.
+3. **Verify Customer Isolation**:
+   - Sign in on `/` with a non-admin Google account: `/admin` access is blocked and **Control Tower** links remain hidden.
 
 ---
 
-## Useful Commands
+## Useful Commands & Project Structure
 
-| Command | What It Does |
+| Command | Purpose |
 | :--- | :--- |
-| `npm run dev` | Starts the development server on `http://localhost:3000` |
-| `npm run build` | Builds the frontend (`dist/`) and bundles `server.ts` (`dist/server.mjs`) |
-| `npm start` | Runs the production Express server (`node dist/server.mjs`) |
-| `npm run lint` | Checks all TypeScript code for errors (`tsc --noEmit`) |
-| `npx eslint firestore.rules` | Checks Firestore security rules for vulnerabilities |
+| `npm run dev` | Start Vite development server on port `3000` |
+| `npm run build` | Build frontend (`dist/`) and bundle Express server (`dist/server.mjs`) |
+| `npm start` | Start production server (`node dist/server.mjs`) |
+| `npm run lint` | Run TypeScript type checks (`tsc --noEmit`) |
+| `npx eslint firestore.rules` | Audit Firestore rules with `@firebase/eslint-plugin-security-rules` |
 
----
-
-## Where Important Files Live
-
-- `server.ts` — Production Express server with security headers, `/api/health`, static asset caching, and SPA `/admin` fallback
-- `src/App.tsx` — Main app router (`/` for public site, `/admin` for Admin Control Tower)
-- `src/types/logistics.ts` — Data models and `DEFAULT_SITE_CONFIG` (built-in default company name, colors, and contacts)
-- `src/components/PublicHome.tsx` — Public storefront, tracking search, divisions, advisories, and footer
-- `src/components/TrackingPanel.tsx` — Live package tracking view, print receipt, and scan history timeline
-- `src/components/ShippingModals.tsx` — Rate quote calculator and new shipment form
-- `src/components/CustomerShipmentsModal.tsx` — Signed-in customer's own shipment list
-- `src/components/ControlTower.tsx` — Admin-only dashboard shell and overview metrics
-- `src/components/dashboard/` — Admin modules (`ShipmentsManager`, `InventoryManager`, `UsersManager`, `WebsiteControls`)
-- `src/lib/firebase.ts` — Firebase connection setup and `BOOTSTRAPPED_ADMIN_EMAIL`
-- `src/lib/logisticsService.ts` — All Firestore read/write operations and initial sample data seeder
-- `firestore.rules` — Database security rules controlling who can read or edit data
+### Key Files
+- `server.ts` — Production Express server (security headers, static caching, `/api/health`, SPA `/admin` fallback)
+- `src/App.tsx` — Client router (`/` public portal, `/admin` Admin Control Tower)
+- `src/types/logistics.ts` — TypeScript models, validation limits, and `DEFAULT_SITE_CONFIG`
+- `src/components/PublicHome.tsx` — Public landing page, tracking bar, divisions, advisories, footer
+- `src/components/TrackingPanel.tsx` — Live tracking timeline, print receipt, and **Get updates by email** form
+- `src/components/ShippingModals.tsx` — Instant shipping rate calculator and shipment creation modal
+- `src/components/CustomerShipmentsModal.tsx` — Customer's own booked shipments list
+- `src/components/ControlTower.tsx` — Admin-only dashboard shell and KPI overview
+- `src/components/dashboard/` — Admin tabs (`ShipmentsManager`, `InventoryManager`, `UsersManager`, `WebsiteControls`)
+- `src/lib/firebase.ts` — Firebase initialization and `BOOTSTRAPPED_ADMIN_EMAIL`
+- `src/lib/logisticsService.ts` — Firestore read/write helpers and initial data seeder
+- `firestore.rules` — Firestore security rules

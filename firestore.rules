@@ -143,6 +143,19 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidShipmentNotification(data) {
+      return data.keys().hasAll(['shipmentId', 'email', 'subscriberUid', 'notifyOnStatusChange', 'active', 'lastNotifiedStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['shipmentId', 'email', 'subscriberUid', 'notifyOnStatusChange', 'active', 'lastNotifiedStatus', 'createdAt', 'updatedAt'])
+        && data.shipmentId is string && data.shipmentId.size() >= 6 && data.shipmentId.size() <= 32 && data.shipmentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 254 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.subscriberUid is string && isValidId(data.subscriberUid)
+        && data.notifyOnStatusChange is bool
+        && data.active is bool
+        && data.lastNotifiedStatus in ['label_created', 'picked_up', 'hub_sorted', 'customs_clearance', 'in_transit', 'out_for_delivery', 'delivered', 'exception']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidInventoryItem(data) {
       return data.keys().hasAll([
           'sku', 'name', 'category', 'hubCode', 'hubCity',
@@ -385,6 +398,52 @@ service cloud.firestore {
           );
         allow update: if false;
         allow delete: if isValidId(shipmentId) && isValidId(milestoneId) && isAdmin();
+      }
+
+      // Shipment Email Alert Subscriptions (PII Isolated, Master Gate Synced)
+      match /notifications/{notificationId} {
+        allow get: if isValidId(shipmentId)
+          && isValidId(notificationId)
+          && (
+            isStaff()
+            || (isVerifiedUser() && existing().subscriberUid == request.auth.uid)
+          );
+        allow list: if isStaff()
+          || (isVerifiedUser() && resource.data.subscriberUid == request.auth.uid);
+        allow create: if isValidId(shipmentId)
+          && isValidId(notificationId)
+          && isValidShipmentNotification(incoming())
+          && incoming().shipmentId == shipmentId
+          && incoming().notifyOnStatusChange == true
+          && incoming().active == true
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/shipments/$(shipmentId))
+          && (
+            (isVerifiedUser() && incoming().subscriberUid == request.auth.uid)
+            || (request.auth == null && incoming().subscriberUid == 'guest')
+          );
+        allow update: if isValidId(shipmentId)
+          && isValidId(notificationId)
+          && isVerifiedUser()
+          && isValidShipmentNotification(incoming())
+          && incoming().shipmentId == existing().shipmentId
+          && incoming().subscriberUid == existing().subscriberUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (
+              existing().subscriberUid == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'notifyOnStatusChange', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(shipmentId)
+          && isValidId(notificationId)
+          && (
+            isAdmin()
+            || (isVerifiedUser() && existing().subscriberUid == request.auth.uid)
+          );
       }
     }
 

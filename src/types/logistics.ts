@@ -27,6 +27,7 @@ export type AdvisorySeverity = 'info' | 'warning' | 'critical';
 
 export const VALID_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
 export const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const FIELD_LIMITS = {
   idMax: 128,
@@ -112,6 +113,18 @@ export interface ShipmentMilestone {
   operatorId: string;
   isPublic: boolean;
   createdAt: unknown;
+}
+
+export interface ShipmentNotification {
+  id?: string;
+  shipmentId: string;
+  email: string;
+  subscriberUid: string;
+  notifyOnStatusChange: boolean;
+  active: boolean;
+  lastNotifiedStatus: ShipmentStatus;
+  createdAt: unknown;
+  updatedAt: unknown;
 }
 
 export interface InventoryItem {

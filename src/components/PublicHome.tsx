@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { TrackingPanel } from './TrackingPanel';
-import { SAMPLE_WAYBILLS } from '../types/logistics';
 
 interface PublicHomeProps {
   trackedWaybill: string | null;
@@ -144,7 +143,7 @@ export function PublicHome({
                     type="text"
                     value={inputWaybill}
                     onChange={(e) => setInputWaybill(e.target.value)}
-                    placeholder={`Enter waybill number (e.g. ${SAMPLE_WAYBILLS[0]})`}
+                    placeholder="Enter your tracking or waybill number"
                     className="w-full pl-10 pr-3 py-3 text-sm font-mono text-neutral-900 placeholder:font-sans placeholder:text-neutral-400 border border-neutral-300 rounded-md focus:outline-none focus:border-neutral-900 min-h-[44px]"
                   />
                 </div>
@@ -156,25 +155,6 @@ export function PublicHome({
                   Track
                 </button>
               </form>
-
-              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-neutral-500">
-                <span>Quick lookup:</span>
-                {SAMPLE_WAYBILLS.map((wb, idx) => (
-                  <React.Fragment key={wb}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInputWaybill(wb);
-                        onTrackWaybill(wb);
-                      }}
-                      className="font-mono font-medium text-neutral-800 hover:underline underline-offset-4 cursor-pointer"
-                    >
-                      {wb}
-                    </button>
-                    {idx < SAMPLE_WAYBILLS.length - 1 && <span aria-hidden="true">·</span>}
-                  </React.Fragment>
-                ))}
-              </div>
             </div>
           </div>
         </div>
@@ -258,10 +238,7 @@ export function PublicHome({
       <section id="divisions-section" className="border-t border-neutral-200 bg-neutral-50 py-16 sm:py-20">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-12">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-semibold tracking-wide" style={{ color: primaryColor }}>
-                01. Specialized Logistics Divisions
-              </p>
+            <div className="max-w-2xl">
               <h2 className="text-2xl sm:text-4xl font-bold text-neutral-900 tracking-tight">
                 Integrated freight, express, and warehouse operations
               </h2>
@@ -478,10 +455,7 @@ export function PublicHome({
       <section id="advisories-section" className="py-16 sm:py-20 bg-white border-t border-neutral-200">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold tracking-wide" style={{ color: primaryColor }}>
-                02. Important Service Information
-              </p>
+            <div>
               <h2 className="text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight">
                 Global customs and operational advisories
               </h2>
@@ -567,7 +541,14 @@ export function PublicHome({
               <p className="font-bold text-white">Quick Services</p>
               <ul className="space-y-2 text-neutral-400">
                 <li>
-                  <button type="button" onClick={() => onTrackWaybill(SAMPLE_WAYBILLS[0])} className="hover:text-white cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                      document.getElementById('hero-track-input')?.focus();
+                    }}
+                    className="hover:text-white cursor-pointer"
+                  >
                     Track a Package
                   </button>
                 </li>
