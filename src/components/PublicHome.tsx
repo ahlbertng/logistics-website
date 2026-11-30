@@ -118,7 +118,9 @@ export function PublicHome({
         <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-8 py-14 sm:py-20">
           <div className="max-w-2xl space-y-6">
             <p className="text-xs sm:text-sm font-semibold tracking-wide" style={{ color: accentColor }}>
-              {brand} {siteConfig.regionLabel}
+              {siteConfig.regionLabel === 'United States · Global Express & Supply Chain Network'
+                ? 'Global Express & Supply Chain Network'
+                : siteConfig.regionLabel}
             </p>
             <h1
               className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-[1.12]"

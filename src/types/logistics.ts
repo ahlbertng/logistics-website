@@ -185,7 +185,7 @@ export interface SiteConfig {
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   companyName: 'DHL',
   companyTagline: 'Excellence. Simply delivered.',
-  regionLabel: 'United States · Global Express & Supply Chain Network',
+  regionLabel: 'Global Express & Supply Chain Network',
   waybillPrefix: 'DHL',
   primaryColor: '#D40511',
   accentColor: '#FFCC00',
