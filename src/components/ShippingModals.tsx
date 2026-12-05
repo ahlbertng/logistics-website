@@ -35,10 +35,10 @@ export function QuoteModal({ open, onClose, onProceedToShip }: QuoteModalProps) 
   const estimatedUsd = (baseHandling + Math.max(0.5, weightKg) * ratePerKg) * internationalMultiplier;
   const transitDays =
     serviceType.includes('Express')
-      ? '1–2 Business Days'
+      ? '1 to 2 business days'
       : serviceType.includes('Forwarding')
-      ? '3–5 Business Days'
-      : '4–7 Business Days';
+      ? '3 to 5 business days'
+      : '4 to 7 business days';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">

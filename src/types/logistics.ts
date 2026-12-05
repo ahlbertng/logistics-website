@@ -191,14 +191,14 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   accentColor: '#FFCC00',
   supportEmail: 'support@logistics-portal.example',
   supportPhone: '+1 (800) 225-5345',
-  footerCopyright: '© 2026 DHL Global Logistics Platform · United States Portal',
+  footerCopyright: '© 2026 DHL Global Logistics. All rights reserved.',
   expressLabel: 'Express Worldwide',
   forwardingLabel: 'Global Forwarding',
   supplyChainLabel: 'Supply Chain & Warehousing',
   sustainabilityLabel: 'GoGreen Plus Corridors',
   heroHeadline: 'Global shipping and end-to-end supply chain visibility',
   heroSubheadline:
-    'Time-definite international express, multimodal air and ocean freight, and automated warehouse inventory orchestration across 220+ countries and territories.',
+    'Reliable international express shipping, air and ocean freight, and warehouse fulfillment across more than 220 countries and territories.',
   announcementBanner:
     'US Import Customs Notice: Automated ACE pre-clearance active at Cincinnati (CVG) and Los Angeles (LAX) Superhubs.',
   expressRatePerKg: 18.5,
@@ -255,7 +255,7 @@ export const SHIPMENT_STATUS_META: Record<
     bgClass: 'bg-amber-100',
   },
   in_transit: {
-    label: 'In Air/Linehaul Transit',
+    label: 'In Transit',
     step: 5,
     textClass: 'text-amber-900',
     bgClass: 'bg-[#FFCC00]/25',

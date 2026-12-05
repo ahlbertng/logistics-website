@@ -67,7 +67,7 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
     if (descMeta) {
       descMeta.setAttribute(
         'content',
-        `${siteConfig.companyName} — ${siteConfig.heroSubheadline}`
+        `${siteConfig.companyName}: ${siteConfig.heroSubheadline}`
       );
     }
     document.documentElement.style.setProperty('--brand-primary', siteConfig.primaryColor);

@@ -445,7 +445,7 @@ export function TrackingPanel({ waybill, onClose }: TrackingPanelProps) {
                       </div>
                       <div className="space-y-0.5">
                         <p className="text-sm font-semibold text-neutral-900">
-                          {msMeta.label} — {ms.location}
+                          {msMeta.label} at {ms.location}
                         </p>
                         <p className="text-xs text-neutral-600">{ms.description}</p>
                       </div>

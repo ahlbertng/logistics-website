@@ -270,7 +270,7 @@ export function PublicHome({
               <div className="sm:w-1/2 p-6 sm:p-8 flex flex-col justify-between space-y-5">
                 <div className="space-y-3">
                   <p className="text-xs text-neutral-500">
-                    Express Courier · Door-to-Door · Time Definite
+                    International Express · Door-to-Door
                   </p>
                   <h3 className="text-xl font-bold text-neutral-900">
                     {brand} {siteConfig.expressLabel}
@@ -356,7 +356,7 @@ export function PublicHome({
                     {brand} {siteConfig.supplyChainLabel}
                   </h3>
                   <p className="text-sm text-neutral-600 leading-relaxed">
-                    End-to-end contract warehousing, temperature-controlled distribution, lot traceability, and multi-hub fulfillment.
+                    Contract warehousing, cold-chain storage, lot tracking, and fulfillment across regional hubs.
                   </p>
                 </div>
                 <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
@@ -472,7 +472,7 @@ export function PublicHome({
               <Info className="w-5 h-5 text-neutral-600 mt-0.5 shrink-0" />
               <div>
                 <h3 className="text-sm font-bold text-neutral-900">
-                  All global air, ocean, and ground corridors operating normally
+                  All air, ocean, and ground shipping routes are operating normally.
                 </h3>
                 <p className="text-sm text-neutral-600 mt-1">
                   Regional customs bulletins and operational notices appear here whenever active.
@@ -525,7 +525,7 @@ export function PublicHome({
                 </span>
               </div>
               <p className="text-xs text-neutral-400 leading-relaxed max-w-xs">
-                {siteConfig.companyTagline} Global express shipping, freight forwarding, and contract supply chain visibility.
+                {siteConfig.companyTagline} International express shipping, freight forwarding, and warehouse logistics.
               </p>
               <div className="pt-1 space-y-1 text-xs text-neutral-400">
                 <p className="flex items-center gap-2">

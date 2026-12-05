@@ -261,7 +261,7 @@ export function WebsiteControls({ siteConfig, allAdvisories }: WebsiteControlsPr
               </div>
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                  Waybill Tracking Prefix (2–10 chars)
+                  Waybill Tracking Prefix (2 to 10 characters)
                 </label>
                 <input
                   type="text"

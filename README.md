@@ -2,7 +2,7 @@
 
 A production-ready, mobile-and-desktop responsive logistics website inspired by **DHL United States**, paired with a private **Admin Control Tower** for managing global shipments, live package tracking updates, email status alert subscriptions, warehouse inventory, users, and **live white-label company branding**.
 
-You can deploy it as-is or customize it to **any company name, brand colors, waybill prefix, support contact details, and service division names** directly from the Admin Control Tower—without editing any code.
+You can deploy it as-is or customize it to **any company name, brand colors, waybill prefix, support contact details, and service division names** directly from the Admin Control Tower, without editing any code.
 
 ---
 
@@ -40,7 +40,7 @@ Hidden from public navigation and **restricted strictly to verified administrato
 
 ## Rebranding to Another Company Name & Details
 
-### Option A: Live White-Label Rebranding (Recommended — No Code Required)
+### Option A: Live White-Label Rebranding (Recommended, No Code Required)
 1. Sign in at `/admin` with your administrator Google account.
 2. Open **Website & Brand Controls**.
 3. Under **Company Identity & Brand Theme**, customize:
@@ -216,15 +216,15 @@ sudo certbot --nginx -d shipping.yourdomain.com
 | `npx eslint firestore.rules` | Audit Firestore rules with `@firebase/eslint-plugin-security-rules` |
 
 ### Key Files
-- `server.ts` — Production Express server (security headers, static caching, `/api/health`, SPA `/admin` fallback)
-- `src/App.tsx` — Client router (`/` public portal, `/admin` Admin Control Tower)
-- `src/types/logistics.ts` — TypeScript models, validation limits, and `DEFAULT_SITE_CONFIG`
-- `src/components/PublicHome.tsx` — Public landing page, tracking bar, divisions, advisories, footer
-- `src/components/TrackingPanel.tsx` — Live tracking timeline, print receipt, and **Get updates by email** form
-- `src/components/ShippingModals.tsx` — Instant shipping rate calculator and shipment creation modal
-- `src/components/CustomerShipmentsModal.tsx` — Customer's own booked shipments list
-- `src/components/ControlTower.tsx` — Admin-only dashboard shell and KPI overview
-- `src/components/dashboard/` — Admin tabs (`ShipmentsManager`, `InventoryManager`, `UsersManager`, `WebsiteControls`)
-- `src/lib/firebase.ts` — Firebase initialization and `BOOTSTRAPPED_ADMIN_EMAIL`
-- `src/lib/logisticsService.ts` — Firestore read/write helpers and initial data seeder
-- `firestore.rules` — Firestore security rules
+- `server.ts`: Production Express server (security headers, static caching, `/api/health`, SPA `/admin` fallback)
+- `src/App.tsx`: Client router (`/` public portal, `/admin` Admin Control Tower)
+- `src/types/logistics.ts`: TypeScript models, validation limits, and `DEFAULT_SITE_CONFIG`
+- `src/components/PublicHome.tsx`: Public landing page, tracking bar, divisions, advisories, footer
+- `src/components/TrackingPanel.tsx`: Live tracking timeline, print receipt, and **Get updates by email** form
+- `src/components/ShippingModals.tsx`: Instant shipping rate calculator and shipment creation modal
+- `src/components/CustomerShipmentsModal.tsx`: Customer's own booked shipments list
+- `src/components/ControlTower.tsx`: Admin-only dashboard shell and KPI overview
+- `src/components/dashboard/`: Admin tabs (`ShipmentsManager`, `InventoryManager`, `UsersManager`, `WebsiteControls`)
+- `src/lib/firebase.ts`: Firebase initialization and `BOOTSTRAPPED_ADMIN_EMAIL`
+- `src/lib/logisticsService.ts`: Firestore read/write helpers and initial data seeder
+- `firestore.rules`: Firestore security rules
